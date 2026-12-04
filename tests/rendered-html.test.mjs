@@ -41,7 +41,7 @@ test("renders the Faerie website and its current navigation", async () => {
   assert.doesNotMatch(html, /Introduce <span>02<\/span>|Members <span>34<\/span>|News <span>07<\/span>/);
   assert.match(html, /<h2 class="v-story-title">FAERIE<br\/><em>STORY (?:<!-- -->)?2026<\/em><\/h2>/);
   assert.match(html, /JOURNEY \/ ARCHIVE/);
-  assert.match(html, /v-event-october-overlay/);
+  assert.doesNotMatch(html, /v-event-october-overlay/);
   assert.match(html, /id="new-students"/);
   assert.doesNotMatch(html, /class="event-promo-dialog"/);
   assert.match(html, /HỎI NHANH \/ FAQ/);
@@ -82,11 +82,8 @@ test("keeps the TP.HCM member banner off the Quy Nhơn member hero", async () =>
 });
 
 test("keeps optimized event photos available to the published site", async () => {
-  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /v-event-october-overlay[^}]*20-10-celebration\.svg/);
   await Promise.all([
     access(new URL("../public/images/events/2026/team-building/TeamBuilding_1.webp", import.meta.url)),
     access(new URL("../public/images/events/2026/offline/HopOffline_3.webp", import.meta.url)),
-    access(new URL("../public/images/20-10-celebration.svg", import.meta.url)),
   ]);
 });

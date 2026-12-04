@@ -976,9 +976,6 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                       ) : (
                         <div className="v-event-symbol" aria-hidden="true">{index === 0 ? "✦" : "∞"}</div>
                       )}
-                      <div className="v-event-october-overlay" aria-hidden="true">
-                        <span>20.10 // GỬI LỜI TRI ÂN</span>
-                      </div>
                       <span className="v-event-number">{"// 0"}{index + 1}</span>
                       <span className="v-event-tag">{event.tag}</span>
                       <span className="v-corner" aria-hidden="true" />
