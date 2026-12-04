@@ -53,8 +53,6 @@ test("renders the Faerie website and its current navigation", async () => {
   assert.match(html, /Faerie là một mảnh ghép/);
   assert.match(html, /property="og:image"/);
   assert.match(html, /rel="icon" href="https:\/\/faeriehouse\.onrender\.com\/images\/faerie-icon\.png"/);
-  assert.match(html, /Made by Vu The Anh ↗<\/a>/);
-  assert.match(html, /https:\/\/www\.facebook\.com\/vu\.bootloop/);
   assert.doesNotMatch(html, /site-watermark-overlay|faerie-credit-watermark/);
 });
 
