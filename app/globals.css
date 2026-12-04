@@ -805,10 +805,6 @@ footer button { justify-self: end; padding: 11px 0; border: 0; border-bottom: 1p
 .v-event-media.fern { background: #86a46d; }
 .v-event-media::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(10,14,13,.16), transparent 50%, rgba(10,14,13,.7)); }
 .v-event-media .event-photo-gallery img { filter: saturate(.9) contrast(1.04); }
-.v-event-october-overlay { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; overflow: hidden; background: rgba(16,32,23,.88) url("/images/20-10-celebration.svg") center / cover no-repeat; opacity: 0; visibility: hidden; transform: scale(.97); transition: opacity .3s ease, transform .3s ease, visibility .3s; pointer-events: none; }
-.v-event-october-overlay span { position: absolute; top: 18px; right: 18px; padding: 9px 12px; background: #f5c5cb; color: #402126; font-size: 10px; font-weight: 900; letter-spacing: .14em; }
-.v-event-media:hover .v-event-october-overlay,
-.v-event-media:focus-within .v-event-october-overlay { opacity: 1; visibility: visible; transform: scale(1); }
 .v-event-number, .v-event-tag, .v-corner { position: absolute; z-index: 3; }
 .v-event-number { top: 22px; left: 23px; color: var(--v-neon); font-size: 9px; font-weight: 800; letter-spacing: .16em; }
 .v-event-tag { right: 18px; bottom: 18px; padding: 9px 12px; background: var(--v-neon); color: var(--v-black); font-size: 7px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
@@ -1947,7 +1943,6 @@ footer button { justify-self: end; padding: 11px 0; border: 0; border-bottom: 1p
 .valorant-members .member-front-info .member-front-role { font-size: 14px; line-height: 1.5; }
 .valorant-members .member-front-info .member-front-meta { font-size: 12px; }
 .footer-contact a, .footer-contact address { font-size: 14px; line-height: 1.7; }
-.footer-contact .footer-credit { width: 100%; margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(246,243,235,.2); color: rgba(246,243,235,.72); font-size: 14px; }
 .v-events, .valorant-members .directory { scroll-margin-top: 82px; }
 .v-photo-main figcaption { font-size: 12px; letter-spacing: .08em; }
 .event-gallery-dots { gap: 2px; padding: 4px 6px; }
