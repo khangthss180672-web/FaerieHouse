@@ -41,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Cinzel: Latin-only display words. Chakra Petch + Be Vietnam Pro carry Vietnamese text. */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- app-router root layout: this <head> is shared by every route */}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;700&display=swap" />
       </head>
       <body>{children}</body>
     </html>

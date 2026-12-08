@@ -27,39 +27,56 @@ export function RuneIcon({ kind, size = 28, className }: { kind: RuneKind; size?
 /* ---------- Rune circle (magic seal behind the emblem) ---------- */
 const sealGlyphs: RuneKind[] = ["hearth", "sprout", "kindness", "legacy", "wing", "eye", "gate", "star"];
 
+// 72 tick marks drawn as two paths (major every 30°) instead of 72 <line> nodes.
+const sealTicks = (() => {
+  let major = ""; let minor = "";
+  for (let i = 0; i < 72; i += 1) {
+    const angle = (i * 5 * Math.PI) / 180;
+    const inner = 182; // ticks run inward from r=192 (major) or r=188 (minor) to r=182
+    const x1 = (200 + Math.sin(angle) * (i % 6 === 0 ? 192 : 188)).toFixed(2);
+    const y1 = (200 - Math.cos(angle) * (i % 6 === 0 ? 192 : 188)).toFixed(2);
+    const x2 = (200 + Math.sin(angle) * inner).toFixed(2);
+    const y2 = (200 - Math.cos(angle) * inner).toFixed(2);
+    const seg = `M${x1} ${y1}L${x2} ${y2}`;
+    if (i % 6 === 0) major += seg; else minor += seg;
+  }
+  return { major, minor };
+})();
+
 export function RuneCircle({ className }: { className?: string }) {
-  const ticks = Array.from({ length: 72 }, (_, i) => i);
+  // Two separate <svg> layers that rotate as whole elements: CSS transforms on an
+  // HTML-level box can run on the compositor, while rotating inner <g> groups repaints.
   return (
-    <svg className={`rune-circle ${className ?? ""}`} viewBox="0 0 400 400" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="realm-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F1DEAA" />
-          <stop offset=".5" stopColor="#C8AA6E" />
-          <stop offset="1" stopColor="#8E703E" />
-        </linearGradient>
-      </defs>
-      <g className="rune-circle-outer" stroke="url(#realm-gold)">
-        <circle cx="200" cy="200" r="194" strokeWidth="1" opacity=".55" />
-        <circle cx="200" cy="200" r="184" strokeWidth=".6" opacity=".4" strokeDasharray="2 6" />
-        {ticks.map((i) => (
-          <line key={i} x1="200" y1={i % 6 === 0 ? 8 : 12} x2="200" y2="18" strokeWidth={i % 6 === 0 ? 1.4 : .7}
-            transform={`rotate(${i * 5} 200 200)`} opacity={i % 6 === 0 ? .9 : .45} />
-        ))}
-      </g>
-      <g className="rune-circle-glyphs" color="#C8AA6E">
-        {sealGlyphs.map((kind, i) => (
-          <g key={kind} transform={`rotate(${i * 45} 200 200) translate(188 22) scale(1)`}>
-            <path d={runePaths[kind]} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity=".85" />
-          </g>
-        ))}
-      </g>
-      <g className="rune-circle-inner" stroke="#63DDB2">
+    <span className={`rune-circle ${className ?? ""}`} aria-hidden="true">
+      <svg className="rune-circle-ring" viewBox="0 0 400 400" fill="none">
+        <defs>
+          <linearGradient id="realm-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#F1DEAA" />
+            <stop offset=".5" stopColor="#C8AA6E" />
+            <stop offset="1" stopColor="#8E703E" />
+          </linearGradient>
+        </defs>
+        <g stroke="url(#realm-gold)">
+          <circle cx="200" cy="200" r="194" strokeWidth="1" opacity=".55" />
+          <circle cx="200" cy="200" r="184" strokeWidth=".6" opacity=".4" strokeDasharray="2 6" />
+          <path d={sealTicks.minor} strokeWidth=".7" opacity=".45" />
+          <path d={sealTicks.major} strokeWidth="1.4" opacity=".9" />
+        </g>
+        <g color="#C8AA6E">
+          {sealGlyphs.map((kind, i) => (
+            <g key={kind} transform={`rotate(${i * 45} 200 200) translate(188 22)`}>
+              <path d={runePaths[kind]} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" opacity=".85" />
+            </g>
+          ))}
+        </g>
+      </svg>
+      <svg className="rune-circle-core" viewBox="0 0 400 400" fill="none" stroke="#63DDB2">
         <circle cx="200" cy="200" r="150" strokeWidth=".8" opacity=".35" />
         <path d="M200 50 330 275H70Z" strokeWidth=".7" opacity=".28" />
         <path d="M200 350 70 125h260Z" strokeWidth=".7" opacity=".28" />
         <circle cx="200" cy="200" r="122" strokeWidth=".6" opacity=".3" strokeDasharray="1 5" />
-      </g>
-    </svg>
+      </svg>
+    </span>
   );
 }
 

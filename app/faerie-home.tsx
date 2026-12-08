@@ -133,7 +133,7 @@ function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
 }) {
   return (
     <article className={`member-card champion-card-${variant}${person.message?.trim() ? " has-quote" : ""}`} data-reveal style={{ transitionDelay: `${Math.min(order % 5, 4) * 55}ms` }}>
-      <button type="button" className="member-card-button" aria-label={`Xem hồ sơ của ${person.name}: ${person.title}`} aria-haspopup="dialog" onClick={onOpen}
+      <button type="button" className="member-card-button" aria-haspopup="dialog" onClick={onOpen}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           event.currentTarget.style.setProperty("--spot-x", `${((event.clientX - box.left) / box.width) * 100}%`);
@@ -141,8 +141,8 @@ function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
         }}>
         <div className="member-card-surface">
           <div className={`avatar ${photo ? "has-photo" : avatarTones[person.index % avatarTones.length]}`}>
-            {photo ? <img src={photo} alt={`Ảnh của ${person.name}`} loading="lazy" decoding="async" /> : <span>{initials(person.name)}</span>}
-            <small>{(person.index + 1).toString().padStart(2, "0")}</small>
+            {photo ? <img src={photo} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{initials(person.name)}</span>}
+            <small aria-hidden="true">{(person.index + 1).toString().padStart(2, "0")}</small>
           </div>
           <div className="member-front-info">
             <span className="member-front-role">{person.title}</span>
@@ -564,7 +564,8 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
   const hcmCampusHref = isQuyNhon ? "../?campus=hcm" : "./?campus=hcm";
   const quyNhonCampusHref = isQuyNhon ? "./" : "./quy-nhon/";
   const assetBase = isQuyNhon ? "../" : "";
-  const logoSrc = `${assetBase}images/faerie-icon.png`;
+  const logoSrc = `${assetBase}images/realm/faerie-emblem-128.webp`;
+  const emblemSrc = `${assetBase}images/realm/faerie-emblem-512.webp`;
   const heroRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>("Introduce");
   const [navSection, setNavSection] = useState<NavSection>("home");
@@ -906,7 +907,8 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       <div className="realm-ambient" aria-hidden="true" />
       <header className={`site-header realm-header${menuOpen ? " menu-is-open" : ""}`}>
         <span ref={progressRef} className="site-progress" style={{ transform: "scaleX(0)" }} aria-hidden="true" />
-        <button className="brand" onClick={() => switchTab("Introduce", "home")} aria-label="Về đầu trang Faerie">
+        <button className="brand" onClick={() => switchTab("Introduce", "home")}>
+          <span className="sr-only">Về đầu trang </span>
           <span className="brand-mark" aria-hidden="true"><img src={logoSrc} alt="" width={56} height={56} /></span>
           <span className="brand-type">
             <strong>FAERIE</strong>
@@ -918,7 +920,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           {menuOpen ? "Đóng" : "Menu"} <span className="menu-toggle-icon" aria-hidden="true"><i /><i /><i /></span>
         </button>
         <nav id="site-main-nav" className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label="Điều hướng chính">
-          <img className="main-nav-emblem" src={logoSrc} alt="" aria-hidden="true" width={120} height={120} />
+          <img className="main-nav-emblem" src={emblemSrc} alt="" aria-hidden="true" width={280} height={280} loading="lazy" decoding="async" />
           {navItems.map((item, index) => (
             <button key={item.label} type="button" className={navSection === item.section ? "active" : ""} aria-current={navSection === item.section ? "page" : undefined} onClick={() => goToSection(item.section)}><span className="nav-index" aria-hidden="true">{roman(index + 1)}</span>{item.label}</button>
           ))}
@@ -947,7 +949,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             </div>
             <span className="realm-hero-light" aria-hidden="true" />
             <ForestLayers base={assetBase} />
-            <MagicalParticles count={28} />
+            <MagicalParticles count={18} />
             <div className="realm-hero-layout section-shell">
               <div className="v-hero-copy">
                 <p className="realm-kicker hero-step" style={{ "--step": 0 } as CSSProperties}><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />{isQuyNhon ? "Website chính thức của nhà Faerie · Brosis FPTU Quy Nhơn" : "Website chính thức của nhà Faerie · Brosis FPTU TP.HCM"}</p>
@@ -974,7 +976,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               <div className="realm-hero-seal hero-step" style={{ "--step": 2 } as CSSProperties} aria-hidden="true">
                 <span className="seal-glow" />
                 <RuneCircle />
-                <img className="seal-emblem" src={logoSrc} alt="" width={500} height={500} />
+                <img className="seal-emblem" src={emblemSrc} alt="" width={512} height={512} decoding="async" />
               </div>
             </div>
 
@@ -1016,7 +1018,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                   <img src="images/events/2026/kickoff-august/KickOff_2.webp" alt="Khoảnh khắc Kick Off Faerie 2026" loading="lazy" decoding="async" />
                 </figure>
               )}
-              <img className="lore-emblem" src={logoSrc} alt="" aria-hidden="true" loading="lazy" />
+              <img className="lore-emblem" src={emblemSrc} alt="" aria-hidden="true" width={132} height={132} loading="lazy" decoding="async" />
             </div>
             <div className="v-about-copy" data-reveal>
               <p className="realm-kicker"><span className="realm-kicker-index">II</span><span className="realm-kicker-bar" aria-hidden="true" />House lore · Our mission</p>
@@ -1128,7 +1130,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="v-manifesto">
             <img src={isQuyNhon ? "../images/events/2026/quynhon/ra-mat-tsv/RaMatTSV_4.webp" : "images/events/2026/team-building/TeamBuilding_7.webp"} alt={isQuyNhon ? "Tập thể Faerie Quy Nhơn" : "Các thành viên Faerie chụp ảnh cùng nhau tại Team Building 2026"} loading="lazy" decoding="async" />
             <div className="v-manifesto-wash" aria-hidden="true" />
-            <MagicalParticles count={14} />
+            <MagicalParticles count={10} />
             <div className="v-manifesto-copy section-shell" data-reveal>
               <OrnamentalDivider />
               <p className="realm-kicker"><span className="realm-kicker-index">VI</span><span className="realm-kicker-bar" aria-hidden="true" />Ready for the next chapter?</p>
@@ -1325,7 +1327,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
         <ForestLayers base={assetBase} className="footer-forest" />
         <div className="realm-footer-inner section-shell">
           <div className="footer-brand">
-            <img src={logoSrc} alt="" width={120} height={120} loading="lazy" />
+            <img src={emblemSrc} alt="" width={120} height={120} loading="lazy" decoding="async" />
             <div><strong>FAERIE</strong><span>One House. Many Stories.</span></div>
           </div>
           <nav className="footer-nav" aria-label="Điều hướng chân trang">

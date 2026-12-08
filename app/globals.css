@@ -175,9 +175,10 @@ p { margin: 0; }
 @keyframes fog-drift { from { transform: translate3d(-4%, 0, 0); } to { transform: translate3d(4%, 0, 0); } }
 
 /* Rune seal */
-.rune-circle { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.rune-circle-outer, .rune-circle-glyphs { transform-origin: 200px 200px; animation: seal-spin 140s linear infinite; }
-.rune-circle-inner { transform-origin: 200px 200px; animation: seal-spin 90s linear infinite reverse; }
+.rune-circle { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.rune-circle svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; }
+.rune-circle-ring { animation: seal-spin 140s linear infinite; }
+.rune-circle-core { animation: seal-spin 90s linear infinite reverse; }
 @keyframes seal-spin { to { transform: rotate(360deg); } }
 
 /* ---------- 4. Header ---------- */
@@ -270,7 +271,7 @@ p { margin: 0; }
 .realm-hero-light {
   position: absolute; z-index: -1; top: -20%; right: -6%; width: 70%; height: 120%; pointer-events: none;
   background: conic-gradient(from 200deg at 60% 0%, transparent 0deg, rgba(241, 222, 170, .10) 14deg, transparent 26deg, rgba(99, 221, 178, .08) 40deg, transparent 56deg, rgba(241, 222, 170, .07) 70deg, transparent 88deg);
-  filter: blur(2px); animation: light-sway 16s ease-in-out infinite alternate; transform-origin: 60% 0;
+  animation: light-sway 16s ease-in-out infinite alternate; transform-origin: 60% 0;
 }
 @keyframes light-sway { from { transform: rotate(-3deg); opacity: .75; } to { transform: rotate(4deg); opacity: 1; } }
 .realm-hero .forest-layers { height: 42%; }
@@ -288,7 +289,7 @@ p { margin: 0; }
 .v-hero-lead { max-width: 56ch; margin-bottom: 36px; color: rgba(240, 235, 221, .82); font-size: clamp(15px, 1.15vw, 17px); line-height: 1.75; }
 .v-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 
-.realm-hero-seal { position: relative; justify-self: center; width: min(540px, 40vw); aspect-ratio: 1; display: grid; place-items: center; transform: translate3d(calc(var(--px, 0) * 16px), calc(var(--py, 0) * 12px), 0); transition: transform 1.2s var(--ease-cine); }
+.realm-hero-seal { position: relative; justify-self: center; width: min(540px, 40vw); aspect-ratio: 1; display: grid; place-items: center; translate: calc(var(--px, 0) * 16px) calc(var(--py, 0) * 12px); transition: translate 1.2s var(--ease-cine); }
 .seal-glow { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(99, 221, 178, .32) 0%, rgba(99, 221, 178, .1) 40%, transparent 68%); animation: seal-breathe 6s ease-in-out infinite alternate; }
 .seal-emblem { position: relative; z-index: 1; width: 66%; height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55)) drop-shadow(0 0 26px rgba(99, 221, 178, .35)); animation: emblem-float 7s ease-in-out infinite alternate; }
 @keyframes seal-breathe { from { opacity: .7; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
@@ -326,7 +327,7 @@ p { margin: 0; }
 .hud-stat::before { content: ""; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; background: var(--color-void); border: 1px solid var(--color-gold); transform: translateY(-50%) rotate(45deg); }
 .hud-stat small { color: var(--color-muted); font-family: var(--font-head); font-size: 11px; font-weight: 600; letter-spacing: .22em; }
 .hud-stat strong { font-family: var(--font-head); font-size: clamp(34px, 3.6vw, 52px); font-weight: 700; line-height: 1; letter-spacing: .02em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hud-stat span { color: var(--color-spirit); font-family: var(--font-head); font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.hud-stat span { color: var(--color-spirit); font-family: var(--font-head); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .v-signal-location { font-size: clamp(28px, 2.8vw, 40px) !important; }
 
 /* ---------- 7. Lore ---------- */
@@ -352,7 +353,7 @@ p { margin: 0; }
 .value-rune::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--line-gold-strong); transform: rotate(45deg); transition: transform var(--t-slow) var(--ease), border-color var(--t-med); }
 .v-values li:hover .value-rune::before { transform: rotate(135deg); border-color: var(--color-gold-light); }
 .value-rune .rune-icon { position: relative; }
-.value-index { color: var(--color-gold-dark); font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: .2em; }
+.value-index { color: var(--color-gold); font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: .2em; }
 .v-values strong { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: .18em; }
 .v-values p { color: var(--color-muted); font-size: 14px; }
 
@@ -792,9 +793,9 @@ p { margin: 0; }
 .page-enter { animation: page-in .55s var(--ease-cine) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .hero-step { animation: realm-rise .9s var(--ease-cine) both; animation-delay: calc(var(--step, 0) * 110ms + 100ms); }
-@keyframes realm-rise { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes realm-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 .hero-word.hero-step { animation-name: realm-word; animation-duration: 1.1s; }
-@keyframes realm-word { from { opacity: 0; letter-spacing: .24em; filter: blur(10px); } to { opacity: 1; letter-spacing: .05em; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .4)) drop-shadow(0 0 32px rgba(99, 221, 178, .16)); } }
+@keyframes realm-word { from { opacity: 0; transform: scale(1.06) translateY(10px); } to { opacity: 1; transform: none; } }
 .realm-hero-seal.hero-step { animation-name: seal-in; animation-duration: 1.2s; }
 @keyframes seal-in { from { opacity: 0; transform: scale(.88) rotate(-8deg); } to { opacity: 1; transform: none; } }
 
@@ -884,6 +885,7 @@ p { margin: 0; }
 }
 
 @media (max-width: 767px) {
+  .site-header::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(7, 14, 12, .97); }
   .brand-type small { display: none; }
   .brand-type strong { font-size: 17px; }
   .realm-hero { padding: 24px 0 40px; }
