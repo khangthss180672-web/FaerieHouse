@@ -138,20 +138,27 @@ export default function MemberProfileDialog({
         </button>
 
         <div className="member-profile-portrait">
-          {photo ? (
-            <img src={photo} alt={`Ảnh của ${fullName}`} />
-          ) : (
-            <span className="member-profile-initials" aria-hidden="true">
-              {fullName.split(" ").slice(-2).map((part) => part[0]).join("")}
-            </span>
-          )}
+          <svg className="member-profile-seal" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+            <circle cx="100" cy="100" r="96" stroke="currentColor" strokeWidth=".8" opacity=".5" />
+            <circle cx="100" cy="100" r="88" stroke="currentColor" strokeWidth=".6" strokeDasharray="2 5" opacity=".45" />
+            <path d="M100 18 171 141H29Z M100 182 29 59h142Z" stroke="currentColor" strokeWidth=".6" opacity=".3" />
+          </svg>
+          <div className="member-profile-frame">
+            {photo ? (
+              <img src={photo} alt={`Ảnh của ${fullName}`} />
+            ) : (
+              <span className="member-profile-initials" aria-hidden="true">
+                {fullName.split(" ").slice(-2).map((part) => part[0]).join("")}
+              </span>
+            )}
+          </div>
           <span className="member-profile-year">FAERIE / {member.cohort?.trim() || year}</span>
         </div>
 
         <div className="member-profile-info">
           <p className="member-profile-kicker">MEET THE FAMILY <span aria-hidden="true">✦</span></p>
           <h2 id="member-profile-name">{fullName}</h2>
-          <p className="member-profile-role">{member.title}</p>
+          <p className="member-profile-role"><span aria-hidden="true">◆</span> {member.title}</p>
           <p className="member-profile-cohort">THẾ HỆ FAERIE {member.cohort?.trim() || year}</p>
 
           <section className="member-profile-section" aria-labelledby="member-profile-intro-heading">

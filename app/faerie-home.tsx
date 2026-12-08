@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import EventPromoDialog, { type PromoSettings } from "./event-promo-dialog";
 import MemberProfileDialog, { type MemberDetails } from "./member-profile-dialog";
 import { campusFromIpLocation, IP_CAMPUS_KEY, MANUAL_CAMPUS_KEY } from "./campus-routing";
+import { ForestLayers, MagicalParticles, OrnamentalDivider, roman, RuneCircle, RuneIcon, SectionHeading } from "./realm-ui";
 
 type Tab = "Introduce" | "members" | "top20" | "news";
 type NavSection = "home" | "about" | "members" | "stories" | "news";
@@ -62,6 +63,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
     return (
       <div className="news-story-page news-story-empty page-enter">
         <div className="section-shell"><button type="button" className="news-story-back" onClick={onBack}>← Trở về {backLabel}</button>
+          <RuneIcon kind="eye" size={44} className="news-story-empty-rune" />
           <h1>{loading ? "ĐANG TẢI BÀI VIẾT..." : error ? "CHƯA KẾT NỐI ĐƯỢC TIN MỚI." : "KHÔNG TÌM THẤY BÀI VIẾT."}</h1>
           {!loading && <p>{error ? "Máy chủ tin tức có thể đang khởi động. Vui lòng thử tải lại sau ít phút." : "Bài viết này có thể đã được gỡ hoặc đường dẫn không còn đúng."}</p>}
           {error && <button type="button" className="news-story-back" onClick={() => window.location.reload()}>Thử tải lại ↻</button>}
@@ -77,10 +79,18 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
   const images = story.images ?? [];
   return (
     <article className="news-story-page page-enter">
-      <header className="news-story-header section-shell">
-        <button type="button" className="news-story-back" onClick={onBack}>← Trở về {backLabel}</button>
-        <div className="news-story-heading">
-          <p className="tactical-kicker"><span>FAERIE STORY</span> / {story.tag}</p>
+      <header className="news-story-header">
+        {images[0] ? (
+          <figure className="news-story-cover">
+            <img src={normalizeAssetUrl(images[0], isQuyNhon)} alt={`${story.title} — ảnh 1`} fetchPriority="high" />
+            <figcaption>FAERIE HOUSE / {story.year}</figcaption>
+          </figure>
+        ) : (
+          <div className="news-story-cover news-story-cover-empty"><RuneIcon kind="wing" size={96} /></div>
+        )}
+        <div className="news-story-heading section-shell">
+          <button type="button" className="news-story-back" onClick={onBack}>← Trở về {backLabel}</button>
+          <p className="realm-kicker"><span className="realm-kicker-index">✦</span><span className="realm-kicker-bar" aria-hidden="true" />FAERIE STORY / {story.tag}</p>
           <h1>{story.title}</h1>
           <div className="news-story-meta">
             <time dateTime={`${story.year}-${story.date.slice(3, 5)}-${story.date.slice(0, 2)}`}>{displayDate(story.date, story.year)}</time>
@@ -89,16 +99,8 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
           </div>
         </div>
       </header>
-      {images[0] ? (
-        <figure className="news-story-cover">
-          <img src={normalizeAssetUrl(images[0], isQuyNhon)} alt={`${story.title} — ảnh 1`} fetchPriority="high" />
-          <figcaption>FAERIE HOUSE / {story.year}</figcaption>
-        </figure>
-      ) : (
-        <div className="news-story-cover news-story-cover-empty"><span>FAERIE NEWS</span></div>
-      )}
       <section className="news-story-article section-shell" aria-label={`Bài viết ${story.title}`}>
-        <div className="news-story-aside"><span>01 / CÂU CHUYỆN</span><strong>{displayDate(story.date, story.year)}</strong><small>{story.location}</small></div>
+        <div className="news-story-aside"><span>I / CÂU CHUYỆN</span><strong>{displayDate(story.date, story.year)}</strong><small>{story.location}</small></div>
         <div className="news-story-prose">
           {richBlocks.length ? richBlocks.map((block, blockIndex) => (
             <p key={blockIndex}>
@@ -114,7 +116,8 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
       </section>
       {images.length > 1 && (
         <section className="news-story-gallery section-shell" aria-label={`Hình ảnh ${story.title}`}>
-          <div className="news-story-gallery-heading"><span>02 / HÌNH ẢNH</span><h2>NHỮNG KHOẢNH KHẮC<br /><em>ĐÁNG NHỚ.</em></h2></div>
+          <OrnamentalDivider label="II / HÌNH ẢNH" />
+          <div className="news-story-gallery-heading"><h2>NHỮNG KHOẢNH KHẮC<br /><em>ĐÁNG NHỚ.</em></h2></div>
           <div className="news-story-gallery-grid">{images.slice(1).map((src, index) => (
             <figure key={`${src}-${index}`}><img src={normalizeAssetUrl(src, isQuyNhon)} alt={`${story.title} — ảnh ${index + 2}`} loading="lazy" decoding="async" /><figcaption>{String(index + 2).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</figcaption></figure>
           ))}</div>
@@ -125,11 +128,35 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
   );
 }
 
-function memberGlitchStyle(photo?: string): CSSProperties | undefined {
-  if (!photo || typeof document === "undefined") return undefined;
-  // CSS variables resolve relative URLs against the stylesheet, not the page.
-  return { "--member-image": `url("${new URL(photo, document.baseURI).href}")` } as CSSProperties;
+function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
+  person: MemberProfile & { index: number }; photo?: string; order: number; onOpen: () => void; variant?: "standard" | "featured";
+}) {
+  return (
+    <article className={`member-card champion-card-${variant}${person.message?.trim() ? " has-quote" : ""}`} data-reveal style={{ transitionDelay: `${Math.min(order % 5, 4) * 55}ms` }}>
+      <button type="button" className="member-card-button" aria-label={`Xem hồ sơ của ${person.name}: ${person.title}`} aria-haspopup="dialog" onClick={onOpen}
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--spot-x", `${((event.clientX - box.left) / box.width) * 100}%`);
+          event.currentTarget.style.setProperty("--spot-y", `${((event.clientY - box.top) / box.height) * 100}%`);
+        }}>
+        <div className="member-card-surface">
+          <div className={`avatar ${photo ? "has-photo" : avatarTones[person.index % avatarTones.length]}`}>
+            {photo ? <img src={photo} alt={`Ảnh của ${person.name}`} loading="lazy" decoding="async" /> : <span>{initials(person.name)}</span>}
+            <small>{(person.index + 1).toString().padStart(2, "0")}</small>
+          </div>
+          <div className="member-front-info">
+            <span className="member-front-role">{person.title}</span>
+            <strong>{person.name}</strong>
+            {person.message?.trim() && <p className="member-front-quote">“{person.message.trim()}”</p>}
+            <span className="member-front-meta">Xem hồ sơ <i aria-hidden="true">↗</i></span>
+          </div>
+          <span className="champion-corners" aria-hidden="true" />
+        </div>
+      </button>
+    </article>
+  );
 }
+
 function normalizeAssetUrl(src?: string, isQuyNhon = false): string {
   if (!src) return "";
   // Nếu là link tuyệt đối (http://, https://) hoặc bắt đầu bằng '/', giữ nguyên:
@@ -532,21 +559,13 @@ function initials(name: string) {
 
 const avatarTones = ["sage", "sun", "sky", "lilac", "coral", "lime"];
 
-// Story bento: the first story opens the chapter full-width, the rest pair up
-// in alternating 7/5 and 5/7 columns; an unpaired last story spans the row.
-function storyLayout(index: number, total: number) {
-  if (index === 0) return "featured is-wide";
-  const position = (index - 1) % 2;
-  const pair = Math.floor((index - 1) / 2);
-  if (position === 0 && index === total - 1) return "is-wide";
-  return (pair % 2 === 0) === (position === 0) ? "is-major" : "is-minor";
-}
-
 export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }) {
   const isQuyNhon = campus === "quy-nhon";
   const hcmCampusHref = isQuyNhon ? "../?campus=hcm" : "./?campus=hcm";
   const quyNhonCampusHref = isQuyNhon ? "./" : "./quy-nhon/";
-  const logoSrc = `${isQuyNhon ? "../" : ""}images/faerie-icon.png`;
+  const assetBase = isQuyNhon ? "../" : "";
+  const logoSrc = `${assetBase}images/faerie-icon.png`;
+  const heroRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>("Introduce");
   const [navSection, setNavSection] = useState<NavSection>("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -709,6 +728,27 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
   }, [campus]);
 
   useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || !window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    let frame = 0;
+    const move = (event: PointerEvent) => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const box = hero.getBoundingClientRect();
+        hero.style.setProperty("--px", ((event.clientX - box.left) / box.width - .5).toFixed(3));
+        hero.style.setProperty("--py", ((event.clientY - box.top) / box.height - .5).toFixed(3));
+      });
+    };
+    hero.addEventListener("pointermove", move);
+    return () => { window.cancelAnimationFrame(frame); hero.removeEventListener("pointermove", move); };
+  }, [tab, selectedStoryKey]);
+
+  useEffect(() => {
+    document.body.classList.toggle("menu-locked", menuOpen);
+    return () => document.body.classList.remove("menu-locked");
+  }, [menuOpen]);
+
+  useEffect(() => {
     const closeMenuOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
     window.addEventListener("keydown", closeMenuOnEscape);
     return () => window.removeEventListener("keydown", closeMenuOnEscape);
@@ -843,110 +883,180 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
     catch { /* The explicit HCM link also has a URL fallback. */ }
   };
 
+  const photoFor = (person: MemberProfile) => normalizeAssetUrl(person.photo, isQuyNhon) || (isQuyNhon ? "" : memberPhoto(year, person.name)) || undefined;
+  const featuredMembers = currentMembers.map((person, index) => ({ ...person, index })).filter((person) => person.group !== "Member").slice(0, 8);
+  const navItems: { label: string; section: NavSection }[] = [
+    { label: "Home", section: "home" }, { label: "About", section: "about" }, { label: "Members", section: "members" },
+    { label: "Stories", section: "stories" }, { label: "News", section: "news" },
+  ];
+  const goToSection = (section: NavSection) => {
+    if (section === "members" || section === "news") switchTab(section);
+    else switchTab("Introduce", section);
+  };
+  const campusLinks = (
+    <>
+      <a className={`campus-option${!isQuyNhon ? " active" : ""}`} href={hcmCampusHref} aria-current={!isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("hcm")}>Campus HCM</a>
+      <a className={`campus-option${isQuyNhon ? " active" : ""}`} href={quyNhonCampusHref} aria-current={isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("quy-nhon")}>Campus Quy Nhơn</a>
+    </>
+  );
+
   return (
     <main className={`app-shell tab-${tab.toLowerCase()}${isQuyNhon ? " campus-quy-nhon" : ""}`}>
       <a className="skip-link" href="#noi-dung">Bỏ qua tới nội dung chính</a>
-      <header className="site-header is-tactical">
+      <div className="realm-ambient" aria-hidden="true" />
+      <header className={`site-header realm-header${menuOpen ? " menu-is-open" : ""}`}>
         <span ref={progressRef} className="site-progress" style={{ transform: "scaleX(0)" }} aria-hidden="true" />
         <button className="brand" onClick={() => switchTab("Introduce", "home")} aria-label="Về đầu trang Faerie">
-          <span className="brand-mark" aria-hidden="true"><img src={logoSrc} alt="" /></span>
-          <span>
+          <span className="brand-mark" aria-hidden="true"><img src={logoSrc} alt="" width={56} height={56} /></span>
+          <span className="brand-type">
             <strong>FAERIE</strong>
             <small>BROSIS · FPTU</small>
           </span>
         </button>
 
         <button className="menu-toggle" type="button" aria-controls="site-main-nav" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
-          {menuOpen ? "Đóng" : "Menu"} <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+          {menuOpen ? "Đóng" : "Menu"} <span className="menu-toggle-icon" aria-hidden="true"><i /><i /><i /></span>
         </button>
         <nav id="site-main-nav" className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label="Điều hướng chính">
-          <button type="button" className={navSection === "home" ? "active" : ""} aria-current={navSection === "home" ? "page" : undefined} onClick={() => switchTab("Introduce", "home")}>Home</button>
-          <button type="button" className={navSection === "about" ? "active" : ""} aria-current={navSection === "about" ? "page" : undefined} onClick={() => switchTab("Introduce", "about")}>About</button>
-          <button type="button" className={navSection === "members" ? "active" : ""} aria-current={navSection === "members" ? "page" : undefined} onClick={() => switchTab("members")}>Members</button>
-          <button type="button" className={navSection === "stories" ? "active" : ""} aria-current={navSection === "stories" ? "page" : undefined} onClick={() => switchTab("Introduce", "stories")}>Stories</button>
-          <button type="button" className={navSection === "news" ? "active" : ""} aria-current={navSection === "news" ? "page" : undefined} onClick={() => switchTab("news")}>News</button>
-          <div className="campus-selector campus-selector-mobile" role="group" aria-label="Chọn campus">
-            <a className={`campus-option${!isQuyNhon ? " active" : ""}`} href={hcmCampusHref} aria-current={!isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("hcm")}>Campus HCM</a>
-            <a className={`campus-option${isQuyNhon ? " active" : ""}`} href={quyNhonCampusHref} aria-current={isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("quy-nhon")}>Campus Quy Nhơn</a>
-          </div>
+          <img className="main-nav-emblem" src={logoSrc} alt="" aria-hidden="true" width={120} height={120} />
+          {navItems.map((item, index) => (
+            <button key={item.label} type="button" className={navSection === item.section ? "active" : ""} aria-current={navSection === item.section ? "page" : undefined} onClick={() => goToSection(item.section)}><span className="nav-index" aria-hidden="true">{roman(index + 1)}</span>{item.label}</button>
+          ))}
+          <div className="campus-selector campus-selector-mobile" role="group" aria-label="Chọn campus">{campusLinks}</div>
         </nav>
 
-        <div className="campus-selector campus-selector-desktop" role="group" aria-label="Chọn campus">
-          <a className={`campus-option${!isQuyNhon ? " active" : ""}`} href={hcmCampusHref} aria-current={!isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("hcm")}>Campus HCM</a>
-          <a className={`campus-option${isQuyNhon ? " active" : ""}`} href={quyNhonCampusHref} aria-current={isQuyNhon ? "page" : undefined} onClick={() => rememberCampusChoice("quy-nhon")}>Campus Quy Nhơn</a>
-        </div>
+        <div className="campus-selector campus-selector-desktop" role="group" aria-label="Chọn campus">{campusLinks}</div>
       </header>
 
       <span id="noi-dung" className="content-anchor" tabIndex={-1} />
       {selectedStoryKey ? (
         <NewsStoryPage story={selectedStory} loading={newsLoading} error={newsError} onBack={closeStory} backLabel={tab === "Introduce" ? "Stories" : "News"} isQuyNhon={isQuyNhon} />
       ) : tab === "Introduce" ? (
-        <div className="valorant-intro page-enter">
-          <section className="v-hero" aria-labelledby="faerie-hero-title">
-            <div className="v-hero-wordmark" aria-hidden="true">FAERIE</div>
-            <div className="v-hero-layout section-shell">
+        <div className="valorant-intro realm-home page-enter">
+          {/* ---------- I. Hero: Enter the Realm ---------- */}
+          <section className="v-hero realm-hero" aria-labelledby="faerie-hero-title" ref={heroRef}>
+            <div className="realm-hero-plate">
+              <img
+                className="hero-photo"
+                src={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon.webp" : "images/events/2026/team-building/TeamBuilding_1.webp"}
+                alt={isQuyNhon ? "Các thành viên Faerie Quy Nhơn" : "Các thành viên Faerie cùng nhau trong buổi Team Building ngoài trời"}
+                width={isQuyNhon ? 1920 : 1440}
+                height={isQuyNhon ? 1278 : 960}
+                fetchPriority="high"
+              />
+            </div>
+            <span className="realm-hero-light" aria-hidden="true" />
+            <ForestLayers base={assetBase} />
+            <MagicalParticles count={28} />
+            <div className="realm-hero-layout section-shell">
               <div className="v-hero-copy">
-                <p className="v-kicker hero-step" style={{ "--step": 0 } as CSSProperties}><span>01</span> {isQuyNhon ? "Website chính thức của nhà Faerie · Brosis FPTU Quy Nhơn" : "Website chính thức của nhà Faerie · Brosis FPTU TP.HCM"}</p>
+                <p className="realm-kicker hero-step" style={{ "--step": 0 } as CSSProperties}><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />{isQuyNhon ? "Website chính thức của nhà Faerie · Brosis FPTU Quy Nhơn" : "Website chính thức của nhà Faerie · Brosis FPTU TP.HCM"}</p>
                 <h1 id="faerie-hero-title">
-                  <span className="hero-step" style={{ "--step": 1 } as CSSProperties}>WELCOME</span>
-                  <span className="hero-step" style={{ "--step": 2 } as CSSProperties}>TO</span>
-                  <span className="v-title-accent hero-step" style={{ "--step": 3 } as CSSProperties}>FAERIE</span>
+                  <span className="hero-eyebrow hero-step" style={{ "--step": 1 } as CSSProperties}>Enter the realm of</span>
+                  <span className="hero-word hero-step" style={{ "--step": 2 } as CSSProperties}>FAERIE</span>
                 </h1>
+                <p className="hero-motto hero-step" style={{ "--step": 3 } as CSSProperties}><span aria-hidden="true">✦</span> One House. Many Stories. <span aria-hidden="true">✦</span></p>
                 <p className="v-hero-lead hero-step" style={{ "--step": 4 } as CSSProperties}>
                   {isQuyNhon
                     ? "Faerie là một mảnh ghép của dự án Brothers & Sisters tại Đại học FPT Quy Nhơn, nơi các anh chị đồng hành, kết nối và hỗ trợ tân sinh viên. Tại đây, bạn có thể tìm hiểu thành viên của nhà, xem các hoạt động nổi bật và đọc những câu chuyện của Faerie Quy Nhơn."
                     : "Faerie là một mảnh ghép của dự án Brothers & Sisters tại Đại học FPT TP.HCM, nơi các anh chị đồng hành, kết nối và hỗ trợ tân sinh viên. Tại đây, bạn có thể tìm hiểu thành viên của nhà, xem các hoạt động nổi bật và đọc những câu chuyện của Faerie."}
                 </p>
                 <div className="v-actions hero-step" style={{ "--step": 5 } as CSSProperties}>
-                  <button type="button" className="v-button" onClick={() => switchTab("members")}>
+                  <button type="button" className="fantasy-button" onClick={() => switchTab("members")}>
                     <span>Xem thành viên nhà Faerie</span><b aria-hidden="true">→</b>
                   </button>
-                  <button type="button" className="v-text-link" onClick={() => switchTab("Introduce", "stories")}>
-                    Xem câu chuyện của Faerie <span aria-hidden="true">↓</span>
+                  <button type="button" className="fantasy-button is-ghost" onClick={() => switchTab("Introduce", "stories")}>
+                    <span>Xem câu chuyện của Faerie</span><b aria-hidden="true">↓</b>
                   </button>
                 </div>
               </div>
 
-              <div className="v-hero-media">
-                <span className="v-hero-panel" aria-hidden="true" />
-                <figure className="v-hero-frame">
-                  <img
-                    className="hero-photo"
-                    src={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon.webp" : "images/events/2026/team-building/TeamBuilding_1.webp"}
-                    alt={isQuyNhon ? "Các thành viên Faerie Quy Nhơn" : "Các thành viên Faerie cùng nhau trong buổi Team Building ngoài trời"}
-                    width={isQuyNhon ? 1920 : 1440}
-                    height={isQuyNhon ? 1278 : 960}
-                    fetchPriority="high"
-                  />
-                  <figcaption aria-hidden="true">{`FAERIE // ${isQuyNhon ? "QUY NHON" : "FPTU HCMC"} // 2026`}</figcaption>
-                </figure>
-                <span className="v-coordinate" aria-hidden="true">{isQuyNhon ? <>13°46&apos;N / 109°14&apos;E</> : <>10°50&apos;N / 106°40&apos;E</>}</span>
-                {latestStory && (
-                  <button type="button" className="v-hero-latest" onClick={() => openStory(latestStory)}>
-                    <small>Mới nhất // {latestStory.date.replace(".", "/")}/{latestStory.year}</small>
-                    <strong>{latestStory.title}</strong>
-                    <span>Đọc câu chuyện <i aria-hidden="true">↗</i></span>
-                  </button>
-                )}
+              <div className="realm-hero-seal hero-step" style={{ "--step": 2 } as CSSProperties} aria-hidden="true">
+                <span className="seal-glow" />
+                <RuneCircle />
+                <img className="seal-emblem" src={logoSrc} alt="" width={500} height={500} />
               </div>
+            </div>
+
+            <div className="realm-hero-hud section-shell">
+              <span className="v-coordinate" aria-hidden="true">{isQuyNhon ? <>13°46&apos;N / 109°14&apos;E</> : <>10°50&apos;N / 106°40&apos;E</>} · {isQuyNhon ? "QUY NHƠN" : "FPTU HCMC"}</span>
+              {latestStory && (
+                <button type="button" className="v-hero-latest" onClick={() => openStory(latestStory)}>
+                  <small>Chương mới nhất · {latestStory.date.replace(".", "/")}/{latestStory.year}</small>
+                  <strong>{latestStory.title}</strong>
+                  <span>Đọc câu chuyện <i aria-hidden="true">↗</i></span>
+                </button>
+              )}
+              <span className="realm-scroll-cue" aria-hidden="true"><i />Scroll</span>
             </div>
           </section>
 
-          <section className="v-signal" id="mission" aria-label="Những con số của Faerie">
-            <div className="v-signal-lead"><span aria-hidden="true"></span> ONE HOUSE. MANY STORIES.</div>
-            {isQuyNhon ? <div><small>ĐỊA ĐIỂM</small><strong>QN</strong><span>Quy Nhơn</span></div> : <div><small>ĐỊA ĐIỂM:</small><strong className="v-signal-location">TP. HCM</strong></div>}
-            <div><small>THÀNH VIÊN</small><strong>{totalMembers}</strong><span>mảnh ghép</span></div>
-            <div><small>NĂM {selectedArchiveYear}</small><strong>{archiveStories.length.toString().padStart(2, "0")}</strong><span>câu chuyện</span></div>
+          {/* ---------- II. HUD stats (verified numbers only) ---------- */}
+          <section className="v-signal realm-hud" id="mission" aria-label="Những con số của Faerie">
+            <div className="v-signal-lead"><RuneIcon kind="hearth" size={22} /> ONE HOUSE. MANY STORIES.</div>
+            {isQuyNhon ? <div className="hud-stat"><small>ĐỊA ĐIỂM</small><strong>QN</strong><span>Quy Nhơn</span></div> : <div className="hud-stat"><small>ĐỊA ĐIỂM:</small><strong className="v-signal-location">TP. HCM</strong></div>}
+            <div className="hud-stat"><small>THÀNH VIÊN</small><strong>{totalMembers}</strong><span>mảnh ghép</span></div>
+            <div className="hud-stat"><small>NĂM {selectedArchiveYear}</small><strong>{archiveStories.length.toString().padStart(2, "0")}</strong><span>câu chuyện</span></div>
           </section>
 
-          <section className="v-events section-shell" id="events">
-            <div className="v-section-index" aria-hidden="true"><span>02</span><i /></div>
-            <div className="v-section-heading" data-reveal>
+          {/* ---------- III. House lore ---------- */}
+          <section className="v-about realm-lore section-shell" id="about">
+            <div className="v-about-visual" aria-label={isQuyNhon ? "Khoảnh khắc của các thành viên Faerie Quy Nhơn" : "Khoảnh khắc của các thành viên Faerie"} data-reveal>
+              <figure className="v-photo-main">
+                <img
+                  src={isQuyNhon ? "../images/events/2026/quynhon/about/AboutQuyNhon.webp" : "images/events/2026/offline/HopOffline_3.webp"}
+                  alt={isQuyNhon ? "Thành viên Faerie Quy Nhơn cùng trò chuyện trong buổi họp mặt" : "Thành viên Faerie cùng trò chuyện và vỗ tay trong buổi họp offline"}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>{isQuyNhon ? "FAERIE QUY NHƠN // 2026" : "FAERIE OFFLINE // 2026"}</figcaption>
+              </figure>
+              {!isQuyNhon && (
+                <figure className="v-photo-inset">
+                  <img src="images/events/2026/kickoff-august/KickOff_2.webp" alt="Khoảnh khắc Kick Off Faerie 2026" loading="lazy" decoding="async" />
+                </figure>
+              )}
+              <img className="lore-emblem" src={logoSrc} alt="" aria-hidden="true" loading="lazy" />
+            </div>
+            <div className="v-about-copy" data-reveal>
+              <p className="realm-kicker"><span className="realm-kicker-index">II</span><span className="realm-kicker-bar" aria-hidden="true" />House lore · Our mission</p>
+              <h2>KHÔNG CHỈ<br />LÀ NGƯỜI<br /><em>DẪN ĐƯỜNG.</em></h2>
+              <p className="v-about-lead">
+                {isQuyNhon
+                  ? totalMembers ? "Brothers & Sisters (Brosis) là những sinh viên đi trước đồng hành với tân sinh viên. Gặp đội ngũ Faerie Quy Nhơn 2026 và khám phá hành trình của nhà tại đây." : "Brothers & Sisters (Brosis) là những sinh viên đi trước đồng hành với tân sinh viên. Faerie Quy Nhơn 2026 sẽ giới thiệu đội ngũ và hành trình của mình tại đây khi thông tin được cập nhật."
+                  : "Brothers & Sisters (Brosis) là những sinh viên đi trước hỗ trợ tân sinh viên trong những ngày đầu tại Đại học FPT TP.HCM. Faerie là một nhà Brosis trong cộng đồng ấy: cùng giải đáp, tham gia hoạt động, học hỏi và xây dựng những kết nối lâu dài."}
+              </p>
+            </div>
+            <ul className="v-values" aria-label="Giá trị của Faerie" data-reveal>
+              {([["hearth", "BELONGING", "Một nơi để thuộc về."], ["sprout", "GROWTH", "Cùng nhau tiến bộ."], ["kindness", "KINDNESS", "Tử tế trong mọi kết nối."], ["legacy", "LEGACY", "Tiếp nối điều tốt đẹp."]] as const).map(([rune, name, line], index) => (
+                <li key={name}><span className="value-rune"><RuneIcon kind={rune} size={30} /></span><span className="value-index">{roman(index + 1)}</span><strong>{name}</strong><p>{line}</p></li>
+              ))}
+            </ul>
+          </section>
+
+          {/* ---------- IV. Featured members ---------- */}
+          {featuredMembers.length > 0 && (
+            <section className="realm-guardians section-shell" aria-labelledby="guardians-title">
+              <SectionHeading index="III" kicker="Mentor · Supporter · Ban điều hành" id="guardians-title"
+                aside={<button type="button" className="fantasy-button is-ghost" onClick={() => switchTab("members")}><span>Xem toàn bộ {totalMembers} thành viên</span><b aria-hidden="true">→</b></button>}>
+                GUARDIANS<br /><em>OF THE HOUSE.</em>
+              </SectionHeading>
+              <div className="guardian-rail">
+                {featuredMembers.map((person, order) => (
+                  <ChampionCard key={person.name} person={person} photo={photoFor(person)} order={order} variant="featured" onOpen={() => setSelectedMember(person)} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ---------- V. The Chronicles ---------- */}
+          <section className="v-events realm-chronicles section-shell" id="events">
+            <div className="v-section-heading realm-heading" data-reveal>
               <div>
-                <p className="v-kicker"><span>STORIES</span> Hành trình Faerie</p>
+                <p className="realm-kicker"><span className="realm-kicker-index">IV</span><span className="realm-kicker-bar" aria-hidden="true" />The Chronicles · Hành trình Faerie</p>
                 <h2 className="v-story-title">FAERIE<br /><em>STORY {selectedArchiveYear}</em></h2>
               </div>
-              <p>
+              <p className="realm-heading-aside">
                 {isQuyNhon
                   ? newsItems.length ? "Những câu chuyện và hoạt động mới nhất của Faerie Quy Nhơn 2026 được lưu lại tại đây." : "Hành trình Faerie Quy Nhơn 2026 sẽ được lưu lại ở đây khi những hoạt động đầu tiên được công bố."
                   : "Mỗi câu chuyện là một tọa độ trong hành trình chung - nơi chúng mình gặp gỡ, thử sức và biến những ngày bình thường thành ký ức đáng nhớ."}
@@ -962,82 +1072,47 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               ))}
             </div>
 
-            <div className="v-event-grid">
-                {archiveStories.map((event, index) => (
-                  <article
-                    className={`v-event-card ${storyLayout(index, archiveStories.length)}`}
-                    key={`${event.year}-${event.date}-${event.title}`}
-                    data-reveal
-                    style={{ transitionDelay: `${(index % 2) * 70}ms` }}
-                  >
-                    <div className={`v-event-media ${event.tone} ${event.images?.length ? "has-photos" : ""}`}>
-                      {event.images?.length ? (
-                       <EventPhotoGallery images={event.images.map((src) => normalizeAssetUrl(src, isQuyNhon))} title={event.title} />
-                      ) : (
-                        <div className="v-event-symbol" aria-hidden="true">{index === 0 ? "✦" : "∞"}</div>
-                      )}
-                      <span className="v-event-number">{"// 0"}{index + 1}</span>
-                      <span className="v-event-tag">{event.tag}</span>
-                      <span className="v-corner" aria-hidden="true" />
-                    </div>
-                    <div className="v-event-copy">
-                      <div className="v-event-date"><strong>{event.date.replace(".", "/")}</strong><span>{event.year}</span></div>
-                      <div>
-                        <h3>{event.title}</h3>
-                        <p>{event.description}</p>
-                        <small><span aria-hidden="true">⌖</span> {event.location}</small>
-                        <button type="button" className="v-event-read" onClick={() => openStory(event)}>Xem câu chuyện <span aria-hidden="true">↗</span></button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              {isQuyNhon && archiveStories.length === 0 && <div className="campus-empty-state" role="status"><span>STORIES / 00</span><h3>CHƯA CÓ CÂU CHUYỆN.</h3><p>Các hoạt động của Faerie Quy Nhơn 2026 sẽ xuất hiện tại đây.</p></div>}
-            </div>
+            <ol className="v-event-grid chronicle">
+              {archiveStories.map((event, index) => (
+                <li
+                  className={`v-event-card chronicle-chapter ${index % 2 ? "is-right" : "is-left"}`}
+                  key={`${event.year}-${event.date}-${event.title}`}
+                  data-reveal
+                >
+                  <span className="chronicle-marker" aria-hidden="true"><RuneIcon kind={(["star", "wing", "sprout", "gate", "hearth", "eye", "legacy", "kindness"] as const)[index % 8]} size={18} /></span>
+                  <div className={`v-event-media ${event.tone} ${event.images?.length ? "has-photos" : ""}`}>
+                    {event.images?.length ? (
+                      <EventPhotoGallery images={event.images.map((src) => normalizeAssetUrl(src, isQuyNhon))} title={event.title} />
+                    ) : (
+                      <div className="v-event-symbol" aria-hidden="true"><RuneIcon kind="wing" size={72} /></div>
+                    )}
+                    <span className="v-event-tag">{event.tag}</span>
+                  </div>
+                  <div className="v-event-copy">
+                    <p className="chronicle-chapter-label">Chapter {roman(index + 1)}</p>
+                    <div className="v-event-date"><strong>{event.date.replace(".", "/")}</strong><span>{event.year}</span></div>
+                    <h3>{event.title}</h3>
+                    <p>{event.description}</p>
+                    <small><RuneIcon kind="gate" size={14} /> {event.location}</small>
+                    <button type="button" className="v-event-read" onClick={() => openStory(event)}>Xem câu chuyện <span aria-hidden="true">↗</span></button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {isQuyNhon && archiveStories.length === 0 && <div className="campus-empty-state" role="status"><span>STORIES / 00</span><h3>CHƯA CÓ CÂU CHUYỆN.</h3><p>Các hoạt động của Faerie Quy Nhơn 2026 sẽ xuất hiện tại đây.</p></div>}
           </section>
 
-          <section className="v-about section-shell" id="about">
-            <div className="v-about-word" aria-hidden="true">TOGETHER</div>
-            <div className="v-about-copy" data-reveal>
-              <p className="v-kicker"><span>03</span> Our mission</p>
-              <h2>KHÔNG CHỈ<br />LÀ NGƯỜI<br /><em>DẪN ĐƯỜNG.</em></h2>
-              <p className="v-about-lead">
-                {isQuyNhon
-                  ? totalMembers ? "Brothers & Sisters (Brosis) là những sinh viên đi trước đồng hành với tân sinh viên. Gặp đội ngũ Faerie Quy Nhơn 2026 và khám phá hành trình của nhà tại đây." : "Brothers & Sisters (Brosis) là những sinh viên đi trước đồng hành với tân sinh viên. Faerie Quy Nhơn 2026 sẽ giới thiệu đội ngũ và hành trình của mình tại đây khi thông tin được cập nhật."
-                  : "Brothers & Sisters (Brosis) là những sinh viên đi trước hỗ trợ tân sinh viên trong những ngày đầu tại Đại học FPT TP.HCM. Faerie là một nhà Brosis trong cộng đồng ấy: cùng giải đáp, tham gia hoạt động, học hỏi và xây dựng những kết nối lâu dài."}
-              </p>
-            </div>
-
-            <div className="v-about-visual" aria-label={isQuyNhon ? "Khoảnh khắc của các thành viên Faerie Quy Nhơn" : "Khoảnh khắc của các thành viên Faerie"} data-reveal>
-              <figure className="v-photo-main">
-                <img
-                  src={isQuyNhon ? `${isQuyNhon ? "../" : ""}images/events/2026/quynhon/about/AboutQuyNhon.webp` : "images/events/2026/offline/HopOffline_3.webp"}
-                  alt={isQuyNhon ? "Thành viên Faerie Quy Nhơn cùng trò chuyện trong buổi họp mặt" : "Thành viên Faerie cùng trò chuyện và vỗ tay trong buổi họp offline"}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption>{isQuyNhon ? "FAERIE QUY NHƠN // 2026" : "FAERIE OFFLINE // 2026"}</figcaption>
-              </figure>
-              <span className="v-photo-code" aria-hidden="true">FÆ / 03 — 26</span>
-            </div>
-
-            <div className="v-values" aria-label="Giá trị của Faerie" data-reveal>
-              <div><span>01</span><strong>BELONGING</strong><p>Một nơi để thuộc về.</p></div>
-              <div><span>02</span><strong>GROWTH</strong><p>Cùng nhau tiến bộ.</p></div>
-              <div><span>03</span><strong>KINDNESS</strong><p>Tử tế trong mọi kết nối.</p></div>
-              <div><span>04</span><strong>LEGACY</strong><p>Tiếp nối điều tốt đẹp.</p></div>
-            </div>
-          </section>
-
+          {/* ---------- VI. New students ---------- */}
           <section className="student-guide section-shell" id="new-students" aria-labelledby="student-guide-title">
             <div className="student-guide-intro" data-reveal>
-              <p className="v-kicker"><span>04</span> Dành cho tân sinh viên</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">V</span><span className="realm-kicker-bar" aria-hidden="true" />Dành cho tân sinh viên</p>
               <h2 id="student-guide-title">BẮT ĐẦU TỪ<br /><em>MỘT LỜI CHÀO.</em></h2>
               <p>{isQuyNhon
                 ? "Bạn mới tìm hiểu về Faerie Quy Nhơn? Đây sẽ là nơi bạn gặp các thành viên và theo dõi những hoạt động của nhà. Thông tin sẽ được bổ sung khi sẵn sàng."
                 : "Bạn mới đến Đại học FPT TP.HCM? Brosis là những sinh viên đi trước sẵn sàng chia sẻ trải nghiệm và đồng hành trong những ngày đầu. Hãy khám phá câu chuyện của Faerie, gặp các thành viên và kết nối với nhà khi cần hỏi thêm."}</p>
               <div className="student-guide-actions">
-                <button type="button" onClick={() => switchTab("members")}>Gặp các thành viên <span aria-hidden="true">↗</span></button>
-                {isQuyNhon ? <button type="button" onClick={() => switchTab("news")}>Xem News <span aria-hidden="true">↗</span></button> : <a href="https://www.facebook.com/profile.php?id=61577779404694" target="_blank" rel="noopener noreferrer">Nhắn Faerie trên Facebook <span aria-hidden="true">↗</span></a>}
+                <button type="button" className="fantasy-button" onClick={() => switchTab("members")}><span>Gặp các thành viên</span><b aria-hidden="true">↗</b></button>
+                {isQuyNhon ? <button type="button" className="fantasy-button is-ghost" onClick={() => switchTab("news")}><span>Xem News</span><b aria-hidden="true">↗</b></button> : <a className="fantasy-button is-ghost" href="https://www.facebook.com/profile.php?id=61577779404694" target="_blank" rel="noopener noreferrer"><span>Nhắn Faerie trên Facebook</span><b aria-hidden="true">↗</b></a>}
               </div>
             </div>
             <div className="student-faq" aria-label="Câu hỏi thường gặp cho tân sinh viên" data-reveal>
@@ -1049,27 +1124,27 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             </div>
           </section>
 
+          {/* ---------- VII. Manifesto ---------- */}
           <section className="v-manifesto">
             <img src={isQuyNhon ? "../images/events/2026/quynhon/ra-mat-tsv/RaMatTSV_4.webp" : "images/events/2026/team-building/TeamBuilding_7.webp"} alt={isQuyNhon ? "Tập thể Faerie Quy Nhơn" : "Các thành viên Faerie chụp ảnh cùng nhau tại Team Building 2026"} loading="lazy" decoding="async" />
             <div className="v-manifesto-wash" aria-hidden="true" />
+            <MagicalParticles count={14} />
             <div className="v-manifesto-copy section-shell" data-reveal>
-              <p className="v-kicker"><span>05</span> Ready for the next chapter?</p>
+              <OrnamentalDivider />
+              <p className="realm-kicker"><span className="realm-kicker-index">VI</span><span className="realm-kicker-bar" aria-hidden="true" />Ready for the next chapter?</p>
               <blockquote>FAERIE ĐOÀN KẾT<br /><em>CHẤP HẾT GIAN NAN</em></blockquote>
-              <button className="v-button v-button-light" onClick={() => switchTab("members")}>
+              <button className="fantasy-button" onClick={() => switchTab("members")}>
                 <span>Khám phá thành viên</span><b aria-hidden="true">→</b>
               </button>
             </div>
-            <span className="v-manifesto-code" aria-hidden="true">FAERIE // BROSIS // {isQuyNhon ? "QUY NHON" : "FPTU HCMC"}</span>
           </section>
         </div>
       ) : tab === "members" ? (
         <div className="members-page tactical-page valorant-members page-enter">
-          <section className="members-hero tactical-hero section-shell">
-            <div className="tactical-grid" aria-hidden="true" />
-            <div className="tactical-hero-word" aria-hidden="true">MEMBERS</div>
-            <span className="tactical-coordinate" aria-hidden="true">03 // ROSTER DATABASE // {isQuyNhon ? "QUY NHON" : "FPTU HCMC"}</span>
+          <section className="members-hero section-shell">
+            <MagicalParticles count={16} />
             <div className="members-hero-copy">
-              <p className="tactical-kicker"><span>01</span> The people behind the magic</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />The collection · {isQuyNhon ? "Quy Nhơn" : "FPTU HCMC"} 2026</p>
               <h1>MEET THE<br /><em>FAERIE FAMILY.</em></h1>
             </div>
             <div className="members-intro" data-reveal>
@@ -1078,60 +1153,31 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                   ? totalMembers ? "Gặp những thành viên đang tạo nên câu chuyện Faerie Quy Nhơn 2026." : "Đây sẽ là nơi giới thiệu các thành viên của Faerie Quy Nhơn 2026. Danh sách hiện chưa được cập nhật."
                   : "Mỗi thành viên là một màu sắc riêng, cùng góp lại thành câu chuyện Faerie 2026. Tìm những gương mặt đang đồng hành với ngôi nhà trong năm nay."}
               </p>
-              <div className="members-stat"><strong>{totalMembers}</strong><span>{isQuyNhon && !totalMembers ? <>thành viên<br />đang cập nhật</> : <>members<br />&amp; growing</>}</span></div>
-              <button className="members-top-link" type="button" onClick={() => switchTab("top20")}>Khám phá Top 20 <span aria-hidden="true">↗</span></button>
+              <div className="members-stat hud-stat"><small>THÀNH VIÊN</small><strong>{totalMembers}</strong><span>{isQuyNhon && !totalMembers ? "đang cập nhật" : "members & growing"}</span></div>
+              <button className="fantasy-button is-ghost members-top-link" type="button" onClick={() => switchTab("top20")}><span>Khám phá Top 20</span><b aria-hidden="true">↗</b></button>
             </div>
-
           </section>
 
-          <section className="directory tactical-directory section-shell">
-            <div className="tactical-section-heading" data-reveal>
-              <div>
-                <p className="tactical-kicker"><span>02</span> Select your roster</p>
-                <h2>CHOOSE YOUR<br /><em>CREW.</em></h2>
-              </div>
-              <p>{isQuyNhon && !totalMembers ? "Danh sách Faerie Quy Nhơn 2026 sẽ được cập nhật tại đây." : "Tìm kiếm từng gương mặt, vai trò và câu chuyện của các thành viên Faerie 2026."}</p>
-            </div>
-
-            <div className="directory-toolbar" data-reveal>
-              <div className="year-picker" aria-label="Chọn năm">
-                <button
-                  type="button"
-                  className="active"
-                  onClick={() => setRole("All")}
-                  aria-pressed="true"
-                >
-                  Member 2026 <span>✦</span>
+          <section className="directory section-shell" aria-labelledby="directory-heading">
+            <div className="collection-bar" data-reveal>
+              <h2 id="directory-heading" className="sr-only">Danh sách thành viên</h2>
+              <div className="role-filter" role="group" aria-label="Lọc theo vai trò">
+                <button type="button" className={role === "All" ? "active" : ""} aria-pressed={role === "All"} onClick={() => setRole("All")}>
+                  Tất cả <span>{currentMembers.length}</span>
                 </button>
+                {groupOrder.map((item) => (
+                  <button type="button" key={item} className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => setRole(item)}>
+                    {groupLabels[item]} <span>{currentMembers.filter((person) => person.group === item).length}</span>
+                  </button>
+                ))}
               </div>
-
               <label className="search-box">
                 <span className="sr-only">Tìm thành viên</span>
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  placeholder="Tìm thành viên..."
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" /><path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                <input type="search" placeholder="Tìm thành viên..." value={query} onChange={(event) => setQuery(event.target.value)} />
               </label>
-            </div>
-
-            <div className="role-filter" aria-label="Lọc theo vai trò" data-reveal>
-              <button type="button" className={role === "All" ? "active" : ""} aria-pressed={role === "All"} onClick={() => setRole("All")}>
-                Tất cả <span>{currentMembers.length}</span>
-              </button>
-              {groupOrder.map((item) => (
-                <button type="button" key={item} className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => setRole(item)}>
-                  {groupLabels[item]} <span>{currentMembers.filter((person) => person.group === item).length}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="directory-title" data-reveal>
-              <h2>Our People <em>{year}</em></h2>
               <div className="roster-summary">
-                <span role="status" aria-live="polite">{members.length.toString().padStart(2, "0")} kết quả</span>
+                <span role="status" aria-live="polite">{members.length.toString().padStart(2, "0")} / {currentMembers.length.toString().padStart(2, "0")} kết quả</span>
                 {filtersActive && <button type="button" className="roster-reset" onClick={resetRoster}>Xoá bộ lọc <span aria-hidden="true">×</span></button>}
               </div>
             </div>
@@ -1139,73 +1185,43 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             {members.length > 0 ? (
               <div className="roster">
                 {rosterSections.map((section) => (
-                  <section key={section.key} className={`roster-section roster-${section.key}`} aria-labelledby={`roster-${section.key}`}>
+                  <section key={section.key} className={`roster-section roster-${section.key}`} aria-labelledby={section.label ? `roster-${section.key}` : undefined} aria-label={section.label ? undefined : "Kết quả tìm kiếm"}>
                     {section.label && (
                       <header className="roster-section-head">
                         <h3 id={`roster-${section.key}`}>{section.label}</h3>
+                        <span className="ornament-line" aria-hidden="true" />
                         <span>{section.people.length.toString().padStart(2, "0")}</span>
                       </header>
                     )}
-              <div className="member-grid">
-                {section.people.map((person, order) => (
-                  <article
-                    className={`member-card ${person.message?.trim() ? "has-quote" : ""}`}
-                    key={`${year}-${person.name}`}
-                    data-reveal
-                    style={{ transitionDelay: `${Math.min(order % 4, 3) * 60}ms` }}
-                  >
-                    <button
-                      type="button"
-                      className="member-card-button"
-                      aria-label={`Xem hồ sơ của ${person.name}: ${person.title}`}
-                      aria-haspopup="dialog"
-                      onClick={() => setSelectedMember(person)}
-                    >
-                      <div className="member-card-surface">
-                       <div
-                         className={`avatar ${person.photo || (!isQuyNhon && memberPhoto(year, person.name)) ? "has-photo" : avatarTones[person.index % avatarTones.length]}`}
-                      style={memberGlitchStyle(normalizeAssetUrl(person.photo, isQuyNhon) || (isQuyNhon ? "" : memberPhoto(year, person.name)))}
-                     >
-                       {person.photo || (!isQuyNhon && memberPhoto(year, person.name)) ? (
-                      <img src={normalizeAssetUrl(person.photo, isQuyNhon) || memberPhoto(year, person.name)} alt={`Ảnh của ${person.name}`} loading="lazy" />
-                       ) : (
-                       <span>{initials(person.name)}</span>
-                        )}
-                          <span className="member-card-glitch" aria-hidden="true" />
-                          <small>{(person.index + 1).toString().padStart(2, "0")}</small>
-                        </div>
-                        <div className="member-front-info">
-                          <span className="member-front-cohort">FAERIE / {person.cohort?.trim() || year}</span>
-                          <strong>{person.name}</strong>
-                          <span className="member-front-role">{person.title}</span>
-                          {person.message?.trim() && <p className="member-front-quote">“{person.message.trim()}”</p>}
-                          <span className="member-front-meta">Xem hồ sơ <i aria-hidden="true">↗</i></span>
-                        </div>
-                      </div>
-                    </button>
-                  </article>
-                ))}
-              </div>
+                    <div className="member-grid">
+                      {section.people.map((person, order) => (
+                        <ChampionCard key={`${year}-${person.name}`} person={person} photo={photoFor(person)} order={order} variant={section.key === "guides" ? "featured" : "standard"} onOpen={() => setSelectedMember(person)} />
+                      ))}
+                    </div>
                   </section>
                 ))}
               </div>
             ) : (
-              <div className="empty-state"><span aria-hidden="true">✦</span><h3>{isQuyNhon && !totalMembers ? "Chưa có thành viên" : "Chưa tìm thấy thành viên"}</h3><p>{isQuyNhon && !totalMembers ? "Thông tin thành viên Faerie Quy Nhơn 2026 sẽ được bổ sung sau." : "Thử một tên hoặc vai trò khác nhé."}</p>{filtersActive && <button type="button" className="roster-reset" onClick={resetRoster}>Xem lại tất cả thành viên</button>}</div>
+              <div className="empty-state"><RuneIcon kind="eye" size={40} /><h3>{isQuyNhon && !totalMembers ? "Chưa có thành viên" : "Chưa tìm thấy thành viên"}</h3><p>{isQuyNhon && !totalMembers ? "Thông tin thành viên Faerie Quy Nhơn 2026 sẽ được bổ sung sau." : "Thử một tên hoặc vai trò khác nhé."}</p>{filtersActive && <button type="button" className="roster-reset" onClick={resetRoster}>Xem lại tất cả thành viên</button>}</div>
             )}
           </section>
         </div>
       ) : tab === "news" ? (
         <div className="news-page tactical-page page-enter">
           <section className="news-hero section-shell">
-            <p className="tactical-kicker"><span>01</span> Faerie House · Journal</p>
+            {newsItems[0]?.images?.[0] && <img className="news-hero-plate" src={normalizeAssetUrl(newsItems[0].images[0], isQuyNhon)} alt="" aria-hidden="true" decoding="async" />}
+            <MagicalParticles count={12} />
+            <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie House · Journal</p>
             <h1>FAERIE<br /><em>NEWS.</em></h1>
             <p>{isQuyNhon ? "Bài viết và hoạt động của Faerie Quy Nhơn 2026 sẽ được đăng tại đây." : "Những hoạt động gần đây của nhà Faerie, từ khoảnh khắc mới nhất trở về ngày đầu tiên."}</p>
-            <span className="news-total">{newsItems.length.toString().padStart(2, "0")} CÂU CHUYỆN</span>
-            <p className="news-sync-status" role="status" aria-live="polite">{newsLoading ? "Đang đồng bộ tin mới từ Faerie…" : newsError ? "Tin mới tạm thời chưa kết nối; đang hiển thị các hoạt động có sẵn." : isQuyNhon && !newsItems.length ? "Chưa có bài đăng." : "Tin tức đã được cập nhật."}</p>
+            <div className="news-hero-hud">
+              <span className="news-total">{newsItems.length.toString().padStart(2, "0")} CÂU CHUYỆN</span>
+              <p className="news-sync-status" role="status" aria-live="polite">{newsLoading ? "Đang đồng bộ tin mới từ Faerie…" : newsError ? "Tin mới tạm thời chưa kết nối; đang hiển thị các hoạt động có sẵn." : isQuyNhon && !newsItems.length ? "Chưa có bài đăng." : "Tin tức đã được cập nhật."}</p>
+            </div>
           </section>
           <section className="news-feed section-shell" aria-label="Tin tức Faerie">
-            {newsItems.map((event) => (
-              <article className="news-card" key={event.id ?? `${event.year}-${event.date}-${event.title}`} data-reveal>
+            {newsItems.map((event, index) => (
+              <article className={`news-card${index === 0 ? " is-featured" : ""}`} key={event.id ?? `${event.year}-${event.date}-${event.title}`} data-reveal>
                 <a className="news-card-link" href={`?story=${encodeURIComponent(newsStoryKey(event))}`}
                   onClick={(eventClick) => {
                     if (eventClick.metaKey || eventClick.ctrlKey || eventClick.shiftKey || eventClick.altKey) return;
@@ -1213,13 +1229,14 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                     openStory(event);
                   }}
                   aria-label={`Đọc bài viết ${event.title}`}>
-               <div className="news-card-image">
-  {event.images?.[0] ? (
-    <img src={normalizeAssetUrl(event.images[0], isQuyNhon)} alt={`Faerie — ${event.title}, ${displayDate(event.date, event.year)}`} loading="lazy" decoding="async" />
-  ) : (
-    <span className="news-card-image-placeholder">FAERIE NEWS</span>
-  )}
-</div>
+                  <div className="news-card-image">
+                    {event.images?.[0] ? (
+                      <img src={normalizeAssetUrl(event.images[0], isQuyNhon)} alt={`Faerie — ${event.title}, ${displayDate(event.date, event.year)}`} loading={index < 3 ? "eager" : "lazy"} decoding="async" />
+                    ) : (
+                      <span className="news-card-image-placeholder"><RuneIcon kind="wing" size={56} /></span>
+                    )}
+                    <span className="news-card-index" aria-hidden="true">{String(newsItems.length - index).padStart(2, "0")}</span>
+                  </div>
                   <div className="news-card-copy">
                     <div className="news-card-meta">
                       <time dateTime={`${event.year}-${event.date.slice(3, 5)}-${event.date.slice(0, 2)}`}>{displayDate(event.date, event.year)}</time>
@@ -1238,12 +1255,10 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
         </div>
       ) : (
         <div className="top-page tactical-page valorant-top page-enter">
-          <section className="top-hero tactical-hero section-shell">
-            <div className="tactical-grid" aria-hidden="true" />
-            <div className="tactical-hero-word" aria-hidden="true">WHO&apos;S NEXT</div>
-            <span className="tactical-coordinate" aria-hidden="true">04 // HALL OF FAME // 2026</span>
+          <section className="top-hero section-shell">
+            <MagicalParticles count={16} />
             <div className="top-hero-copy">
-              <p className="tactical-kicker"><span>01</span> Faerie outstanding brosis · 2026</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie outstanding brosis · 2026</p>
               <h1>WHO GONNA BE<br /><em>THE NEXT TOP 20?</em></h1>
               <div className="top-year-tabs" role="tablist" aria-label="Chọn năm bảng thành viên xuất sắc">
                 <button type="button" role="tab" aria-selected="true" className="active">
@@ -1256,6 +1271,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               </p>
             </div>
             <div className="champion-card champion-card-mystery" data-reveal>
+              <RuneCircle className="mystery-seal" />
               <span className="champion-rank">#??</span>
               <div className="champion-avatar mystery-avatar" aria-hidden="true">?</div>
               <small>THE NEXT SPOT IS OPEN</small>
@@ -1264,17 +1280,17 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             </div>
           </section>
 
-          <section className="leaderboard tactical-leaderboard top-2026-teaser section-shell">
+          <section className="leaderboard top-2026-teaser section-shell">
             <div className="top-2026-teaser-card" data-reveal>
               <span className="top-2026-index">20 // ?</span>
-              <p className="tactical-kicker"><span>02</span> Faerie Hall of Fame · 2026</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">II</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie Hall of Fame · 2026</p>
               <h2>WHO GONNA BE<br /><em>THE NEXT TOP 20?</em></h2>
               <p className="top-2026-copy">
                 {isQuyNhon ? "Chưa có cái tên nào được chốt cho Faerie Quy Nhơn 2026. Các vị trí sẽ được cập nhật sau." : "Chưa có cái tên nào được chốt. Hành trình 2026 đang diễn ra — cùng tạo dấu ấn để trở thành một trong hai mươi gương mặt tiếp theo của Faerie."}
               </p>
               <div className="top-2026-slots" aria-label="20 vị trí đang chờ những gương mặt nổi bật">
                 {Array.from({ length: 20 }, (_, index) => (
-                  <span key={index}>{String(index + 1).padStart(2, "0")}</span>
+                  <span key={index}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" stroke="currentColor" strokeWidth="1.4" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.4" /></svg>{String(index + 1).padStart(2, "0")}</span>
                 ))}
               </div>
             </div>
@@ -1285,7 +1301,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       {selectedMember && (
         <MemberProfileDialog
           member={selectedMember}
-          photo={normalizeAssetUrl(selectedMember.photo, isQuyNhon) || (isQuyNhon ? "" : memberPhoto(year, selectedMember.name))}
+          photo={photoFor(selectedMember)}
           year={year}
           onDismiss={closeMemberProfile}
         />
@@ -1305,27 +1321,29 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
         />
       )}
 
-      <footer className="tactical-footer">
-        <div className="footer-brand"><span><img src={logoSrc} alt="" /></span><strong>FAERIE</strong></div>
-        <p>{isQuyNhon ? <>Brothers &amp; Sisters · FPT University<br />Quy Nhơn Campus</> : <>Brothers &amp; Sisters · FPT University<br />TP.HCM Campus</>}</p>
-        <p className="footer-note">MADE WITH KINDNESS<br />FOR EVERY NEW CHAPTER.</p>
-        <div className="footer-contact">
-          <span>CONTACT // FAERIE {isQuyNhon ? "QUY NHƠN" : "TP.HCM"}</span>
-          {isQuyNhon ? (
-            <>
-              <a href="mailto:faeriesolace@gmail.com">faeriesolace@gmail.com</a>
-              <a href="https://www.facebook.com/profile.php?id=61577779404694" target="_blank" rel="noreferrer">Facebook Faerie ↗</a>
-              <address>Khu đô thị An Phú Thịnh, P. Nhơn Bình, TP. Quy Nhơn, Bình Định</address>
-            </>
-          ) : (
-            <>
-              <a href="mailto:faeriesolace@gmail.com">faeriesolace@gmail.com</a>
-              <a href="https://www.facebook.com/profile.php?id=61577779404694" target="_blank" rel="noreferrer">Facebook Faerie ↗</a>
-              <address>Lô E2a-7, Đường D1 Khu Công nghệ cao, P. Long Thạnh Mỹ, TP. Thủ Đức, Ho Chi Minh City, Vietnam</address>
-            </>
-          )}
+      <footer className="tactical-footer realm-footer">
+        <ForestLayers base={assetBase} className="footer-forest" />
+        <div className="realm-footer-inner section-shell">
+          <div className="footer-brand">
+            <img src={logoSrc} alt="" width={120} height={120} loading="lazy" />
+            <div><strong>FAERIE</strong><span>One House. Many Stories.</span></div>
+          </div>
+          <nav className="footer-nav" aria-label="Điều hướng chân trang">
+            <p>Realm</p>
+            {navItems.map((item) => <button key={item.label} type="button" onClick={() => goToSection(item.section)}>{item.label}</button>)}
+          </nav>
+          <div className="footer-contact">
+            <p>Contact // Faerie {isQuyNhon ? "Quy Nhơn" : "TP.HCM"}</p>
+            <a href="mailto:faeriesolace@gmail.com">faeriesolace@gmail.com</a>
+            <a href="https://www.facebook.com/profile.php?id=61577779404694" target="_blank" rel="noreferrer">Facebook Faerie ↗</a>
+            <address>{isQuyNhon ? "Khu đô thị An Phú Thịnh, P. Nhơn Bình, TP. Quy Nhơn, Bình Định" : "Lô E2a-7, Đường D1 Khu Công nghệ cao, P. Long Thạnh Mỹ, TP. Thủ Đức, Ho Chi Minh City, Vietnam"}</address>
+          </div>
+          <div className="footer-base">
+            <p>{isQuyNhon ? <>Brothers &amp; Sisters · FPT University · Quy Nhơn Campus</> : <>Brothers &amp; Sisters · FPT University · TP.HCM Campus</>}</p>
+            <p className="footer-note">Made with kindness for every new chapter.</p>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Lên đầu trang ↑</button>
+          </div>
         </div>
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Lên đầu trang ↑</button>
       </footer>
     </main>
   );
