@@ -36,7 +36,7 @@ data = {
     ],
     "issues": [
         ["Baseline", "A1", "No coherent art direction: light startup hero vs dark game-themed pages", "Resolved: one Enchanted Realm system"],
-        ["Baseline", "A2", "Two stylesheets overriding each other, 139.5 KB CSS", "Resolved: single system, 80.5 KB (−42 %)"],
+        ["Baseline", "A2", "Two stylesheets overriding each other, 139.5 KB CSS", "Resolved: single system, 82.2 KB (−41 %)"],
         ["Baseline", "A3", "253 KB PNG used as a 54 px logo (mobile LCP element)", "Resolved: 5.9 KB / 41.9 KB WebP derivatives"],
         ["Baseline", "A4", "7 font styles, render-blocking font CSS", "Improved: only used weights; no longer flagged"],
         ["Baseline", "A5", "47 controls under 44 px on mobile home", "Resolved: 0 besides 2 exempt inline links"],
@@ -120,10 +120,10 @@ ul.lim li{margin-bottom:6px}
   <p class="meta">Before = <code>main</code> (6e1f2fa) · After = branch HEAD. Captured with Playwright 1.55 (Chromium, Firefox, WebKit) on 2026-12-08. Deployed as a protected Vercel preview (share link held by the owner); production is unchanged.</p>
   <div class="stats">
     <div class="stat warn"><b>87 / 100</b><span>Internal rubric (target 90)</span></div>
-    <div class="stat good"><b>93 → 93</b><span>Lighthouse desktop perf</span></div>
-    <div class="stat warn"><b>71–75 → 69–70</b><span>Mobile perf (default)</span></div>
-    <div class="stat good"><b>67–73 → 74–75</b><span>Mobile perf (--disable-gpu)</span></div>
-    <div class="stat good"><b>785 → 710 KB</b><span>Home transfer</span></div>
+    <div class="stat warn"><b>92–93 → 90–92</b><span>Lighthouse desktop perf</span></div>
+    <div class="stat warn"><b>71–75 → 70–71</b><span>Mobile perf (default)</span></div>
+    <div class="stat"><b>67–73 → 72–74</b><span>Mobile perf (--disable-gpu)</span></div>
+    <div class="stat good"><b>785 → 711 KB</b><span>Home transfer</span></div>
     <div class="stat good"><b>100</b><span>Accessibility (both)</span></div>
     <div class="stat good"><b>0</b><span>Overflow · broken img (3 engines)</span></div>
     <div class="stat good"><b>47 → 2*</b><span>Controls &lt;44 px, mobile home</span></div>
@@ -143,11 +143,11 @@ ul.lim li{margin-bottom:6px}
   </section>
   <section aria-labelledby="h-lim"><h2 id="h-lim">Limitations</h2>
     <ul class="lim">
-      <li>Mobile Lighthouse performance is below the 90 target on <b>both</b> builds; simulated LCP is 5.3 s (main 4.5–5.4 s).</li>
+      <li>Mobile Lighthouse performance is below the 90 target on <b>both</b> builds; simulated LCP is 5.2–5.3 s (main 4.5–5.4 s).</li>
+      <li>Desktop scores 90–92 against 92–93 on main: first paint is earlier, but Speed Index is slower (2.0–2.5 s vs 1.3–1.5 s); the cause was not isolated.</li>
       <li>No real-device, screen-reader or Safari testing; WebKit means Playwright WebKit on Windows.</li>
       <li>Backend CORS blocks localhost, so every capture shows bundled fallback data (identical on main).</li>
       <li>Pre-existing: 1 failing QN data test, 2 worker typing errors, Quy Nhơn <code>noindex</code>.</li>
-      <li>Lighthouse was measured before the last two CSS-only commits (banner photo, menu pointer-events, 44 px controls).</li>
     </ul>
   </section>
 </main>
