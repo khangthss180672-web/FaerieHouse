@@ -529,7 +529,7 @@ p { margin: 0; }
   position: absolute;
   inset: 0;
   z-index: -3;
-  background: url("/images/quynhon-banner.jpg") center 40% / cover no-repeat;
+  background: url("/images/quynhon-members-banner.jpg") center 40% / cover no-repeat;
   filter: saturate(.5) brightness(.4);
   opacity: .9;
 }

@@ -2,7 +2,7 @@
 // Captures every view of the single-page app at desktop/tablet/mobile plus key flows,
 // and writes checks.json (console errors, horizontal overflow, broken images).
 import { chromium, firefox, webkit } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const [baseUrl = "http://localhost:5173", outDir = "outputs/ui-review/after", browserName = "chromium"] = process.argv.slice(2);
@@ -60,6 +60,8 @@ async function audit(page) {
   });
 }
 
+// ONLY=view-a,view-b recaptures just those views (no flows or width sweep) and merges into checks.json.
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
 const browser = await engines[browserName].launch();
 const report = [];
 await mkdir(join(outDir, "flows"), { recursive: true });
@@ -68,6 +70,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
   const context = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
   const page = await context.newPage();
   for (const view of views) {
+    if (only && !only.has(view.id)) continue;
     const errors = [];
     page.removeAllListeners("console");
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
@@ -77,6 +80,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
     report.push({ view: view.id, viewport: vpName, width: vp.width, ...(await audit(page)), consoleErrors: errors });
   }
 
+  if (only) { await context.close(); continue; }
   // Flows (each step is best-effort so one failure does not hide the rest)
   const step = async (fn) => { try { await fn(); } catch (e) { report.push({ view: "flow-error", viewport: vpName, error: String(e).slice(0, 160) }); } };
   await step(async () => {
@@ -111,7 +115,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
 }
 
 // Responsive overflow sweep at the extra widths required by the brief.
-for (const width of extraWidths) {
+for (const width of only ? [] : extraWidths) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
   for (const view of [views[0], views[1], views[2], views[4]]) {
@@ -122,7 +126,12 @@ for (const width of extraWidths) {
   await context.close();
 }
 
-await writeFile(join(outDir, "checks.json"), JSON.stringify({ baseUrl, browser: browserName, at: new Date().toISOString(), report }, null, 2));
+let merged = report;
+if (only) {
+  const previous = JSON.parse(await readFile(join(outDir, "checks.json"), "utf8")).report;
+  merged = [...previous.filter((row) => !(only.has(row.view) && Object.keys(viewports).includes(row.viewport))), ...report];
+}
+await writeFile(join(outDir, "checks.json"), JSON.stringify({ baseUrl, browser: browserName, at: new Date().toISOString(), report: merged }, null, 2));
 await browser.close();
 const bad = report.filter((r) => r.overflow > 0 || r.broken.length);
 console.log(`captured ${report.length} checks; overflow/broken on ${bad.length}:`, bad.map((r) => `${r.view}@${r.viewport}(${r.overflow}px,${r.broken.length} img)`).join(" "));
