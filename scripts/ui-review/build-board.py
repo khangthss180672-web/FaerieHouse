@@ -117,7 +117,7 @@ ul.lim li{margin-bottom:6px}
 <header>
   <p class="kicker">UI Review Board · feat/faerie-enchanted-realm</p>
   <h1>FAERIE — <em>The Enchanted Realm</em></h1>
-  <p class="meta">Before = <code>main</code> (6e1f2fa) · After = branch HEAD. Captured with Playwright 1.55 (Chromium, Firefox, WebKit) on 2026-12-08. Nothing has been deployed.</p>
+  <p class="meta">Before = <code>main</code> (6e1f2fa) · After = branch HEAD. Captured with Playwright 1.55 (Chromium, Firefox, WebKit) on 2026-12-08. Deployed as a protected Vercel preview (share link held by the owner); production is unchanged.</p>
   <div class="stats">
     <div class="stat warn"><b>87 / 100</b><span>Internal rubric (target 90)</span></div>
     <div class="stat good"><b>93 → 93</b><span>Lighthouse desktop perf</span></div>
