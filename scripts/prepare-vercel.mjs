@@ -111,7 +111,6 @@ const csp = [
 ].join("; ");
 
 const security = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), midi=(), display-capture=(), browsing-topics=()" },
@@ -125,6 +124,8 @@ const vercel = {
   $schema: "https://openapi.vercel.sh/vercel.json",
   headers: [
     { source: "/(.*)", headers: security },
+    // CSP only acts on documents; sending ~1.6 kB of hashes with every image, font and script is waste.
+    { source: "/((?!assets/|fonts/|images/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     // Social previews and the icon may be embedded by other sites (link unfurls, bookmarks).
     { source: "/(og\\.png|images/faerie-icon\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
     { source: "/assets/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
