@@ -285,6 +285,7 @@ p { margin: 0; }
   padding: clamp(40px, 6vh, 88px) 0 clamp(170px, 22vh, 230px);
 }
 .realm-hero-plate { position: absolute; inset: 0; z-index: -2; }
+.realm-hero-plate picture { display: contents; }
 .realm-hero-plate img {
   width: 100%; height: 100%; object-fit: cover; object-position: center 35%;
   filter: saturate(.7) brightness(.5) contrast(1.1) hue-rotate(-6deg);
@@ -998,6 +999,9 @@ p { margin: 0; }
 
 /* ---------- 18. Motion ---------- */
 .page-enter { animation: page-in .55s var(--ease-cine) both; }
+/* The page fade plays on tab changes only. On first load the page paints at once, so the hero photo
+   counts as the Largest Contentful Paint instead of waiting behind an opacity-0 wrapper. */
+.app-shell:not(.has-navigated) .page-enter { animation: none; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .hero-step { animation: realm-rise .9s var(--ease-cine) both; animation-delay: calc(var(--step, 0) * 110ms + 100ms); }
 @keyframes realm-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
