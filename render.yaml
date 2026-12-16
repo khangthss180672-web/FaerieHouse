@@ -2,7 +2,7 @@ services:
   - type: web
     name: faeriehouse
     runtime: static
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci && npm run build && rm -rf dist/client/.vite dist/client/.assetsignore dist/client/_headers
     staticPublishPath: dist/client
     envVars:
       - key: NODE_VERSION
@@ -15,3 +15,21 @@ services:
         value: https://faeriehouse.onrender.com/
       - key: NEXT_PUBLIC_FAERIE_API_URL
         value: https://faerienews-backend.onrender.com
+    # Security headers (same as the Vercel deployment except CSP, whose script hashes are computed
+    # per build by scripts/prepare-vercel.mjs). Render serves HSTS on onrender.com itself.
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

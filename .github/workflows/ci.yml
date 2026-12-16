@@ -1,0 +1,46 @@
+name: CI
+
+# Runs on pull requests (including from forks) with a read-only token and no secrets:
+# nothing here deploys, and pull_request (not pull_request_target) never exposes repository secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Build and test
+        run: npm test
+      - name: Static export and deploy gate
+        env:
+          RENDER_STATIC_EXPORT: "true"
+          NEXT_PUBLIC_SITE_URL: https://faeriehouse.vercel.app/
+          NEXT_PUBLIC_FAERIE_API_URL: https://faerienews-backend.onrender.com
+        run: |
+          rm -rf dist
+          npm run build
+          npm run vercel:prepare
+          npm run vercel:check
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
