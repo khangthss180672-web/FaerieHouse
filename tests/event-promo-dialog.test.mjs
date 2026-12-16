@@ -7,12 +7,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
-const source = await readFile(new URL("../app/event-promo-dialog.tsx", import.meta.url), "utf8");
+const sourceUrl = new URL("../app/event-promo-dialog.tsx", import.meta.url);
+const source = await readFile(sourceUrl, "utf8");
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const moduleExports = {};
-runInNewContext(compiled, { exports: moduleExports, require: createRequire(import.meta.url), URL });
+runInNewContext(compiled, { exports: moduleExports, require: createRequire(sourceUrl), URL });
 const EventPromoDialog = moduleExports.default;
 
 const event = {

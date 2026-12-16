@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { facebookUrl } from "./safe-url";
 
 type PromoEvent = {
   title: string;
@@ -19,15 +20,6 @@ export type PromoSettings = {
   image: string;
   facebookUrl: string;
 };
-
-function facebookLink(value?: string) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    return url.protocol === "https:" && (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" || host === "fb.me") ? url.href : null;
-  } catch { return null; }
-}
 
 export default function EventPromoDialog({
   event,
@@ -48,7 +40,7 @@ export default function EventPromoDialog({
   const title = settings?.title.trim() || event.title;
   const description = settings?.description.trim() || event.description;
   const image = settings ? settings.image : event.images?.[0];
-  const facebook = facebookLink(settings?.facebookUrl);
+  const facebook = facebookUrl(settings?.facebookUrl);
   const sameEvent = title === event.title;
 
   useEffect(() => {

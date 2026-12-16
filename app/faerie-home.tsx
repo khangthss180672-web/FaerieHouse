@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import EventPromoDialog, { type PromoSettings } from "./event-promo-dialog";
 import MemberProfileDialog, { type MemberDetails } from "./member-profile-dialog";
 import { campusFromIpLocation, IP_CAMPUS_KEY, MANUAL_CAMPUS_KEY } from "./campus-routing";
+import { parseMembers, parseNews, parsePopup } from "./api-data";
+import { assetUrl } from "./safe-url";
 import { chapterNumber, ForestLayers, MagicalParticles, OrnamentalDivider, RuneCircle, RuneIcon, SectionHeading } from "./realm-ui";
 
 type Tab = "Introduce" | "members" | "top20" | "news";
@@ -55,8 +57,12 @@ const eventStories: Record<string, string> = {
   "28.08-Buổi họp mặt trực tiếp đầu tiên": "Buổi gặp mặt trực tiếp đầu tiên của nhà Faerie Quy Nhơn mang lại nhiều cảm xúc và sự gắn kết. Các thành viên cùng trao đổi về kế hoạch đồng hành cùng tân sinh viên và xây dựng ngôi nhà chung.\n\nNhững nụ cười và tinh thần nhiệt huyết đã biến buổi họp thành một kỷ niệm khó quên.",
   "12.09-Team Building Kết Nối": "Một ngày Team Building trọn vẹn của Faerie Quy Nhơn với nhiều hoạt động thử thách tinh thần đồng đội. Mỗi trò chơi là một cơ hội để các thành viên hiểu nhau hơn và gắn kết bền chặt hơn.\n\nNăng lượng và tinh thần đoàn kết chính là điều tuyệt vời nhất mà cả nhà cùng tạo nên.",
   "25.09-Chào đón Tân Sinh Viên Khóa Mới": "Faerie Quy Nhơn nồng nhiệt chào đón các bạn tân sinh viên khóa mới đến với Đại học FPT Quy Nhơn. Sự kiện tràn ngập nụ cười, lời chào và những chia sẻ bổ ích cho chặng đường đại học sắp tới.\n\nChúc các bạn tân sinh viên có một khởi đầu thật rực rỡ cùng nhà Faerie!",
-  "08.09-BUỔI RA MẮT VÀ GẶP GỠ TÂN SINH VIÊN NHÀ FAERIE: NƠI NHỮNG TRÁI TIM LẦN ĐẦU CHẠM NHỊP THANH XUÂN ✨🧚": "Trong bầu không khí rộn ràng chào đón thế hệ tân sinh viên mới chính thức bước chân vào giảng đường đại học, vừa qua, Nhà Faerie (thuộc chương trình Brothers & Sisters – FPTU Quy Nhơn) đã tổ chức thành công buổi lễ ra mắt và gặp gỡ đầu tiên dành cho các bạn tân sinh viên (TSV). Không đơn thuần là một buổi họp mặt làm quen, đây thực sự là dấu mốc khởi đầu đầy ấm áp, mở ra hành trình gắn kết giữa những người anh, người chị đi trước và những \"mảnh ghép\" mới đầy nhiệt huyết của đại gia đình Faerie.\n\nDưới sự dẫn dắt tận tâm, gần gũi của bộ đôi Mentor Việt Phương và Yến Nhi, cùng sự hỗ trợ kết nối, điều phối nhịp nhàng của Phương Anh và các thành viên nòng cốt, buổi gặp gỡ đã diễn ra trọn vẹn với nhiều cung bậc cảm xúc đáng nhớ:\n\nXóa nhòa khoảng cách từ những lời chào đầu tiên: Những phút giây bỡ ngỡ, rụt rè ban đầu khi bước vào một tập thể mới đã nhanh chóng tan biến nhờ sự đón tiếp nồng nhiệt của đại gia đình Nhà Faerie. Từng thành viên mới đều có cơ hội bước lên giới thiệu bản thân, chia sẻ sở thích, cá tính riêng, qua đó giúp cả nhà nhận ra những nét tính cách thú vị và đa sắc màu của thế hệ TSV năm nay.\n\nBùng nổ tiếng cười qua chuỗi hoạt động tương tác: Các trò chơi làm quen (Ice-breaking) được thiết kế khéo léo đã biến không gian buổi gặp mặt trở nên sôi động hơn bao giờ hết. Những tràng cười giòn tan, những màn phối hợp ngẫu hứng nhưng ăn ý đến bất ngờ đã giúp các bạn tân sinh viên nhanh chóng \"bắt sóng\" với nhau, biến những người bạn mới quen trở thành những người đồng đội thân thiết chỉ sau ít phút.\n\nLắng nghe, sẻ chia và tiếp lửa hành trình mới: Dành trọn tâm huyết cho đàn em, hai Mentor Việt Phương, Yến Nhi cùng các anh chị khóa trên đã cởi mở chia sẻ những kinh nghiệm quý báu về môi trường học tập, kỹ năng hòa nhập đời sống sinh viên tại FPTU Quy Nhơn, cũng như giải đáp tận tình mọi thắc mắc của các bạn TSV. Đồng thời, những định hướng và kế hoạch hoạt động sắp tới của Nhà Faerie trong khuôn khổ Brothers & Sisters cũng được bật mí, khơi dậy tinh thần hào hứng và quyết tâm chinh phục thử thách của toàn thể thành viên.\n\nBuổi ra mắt khép lại bằng những bức ảnh lưu niệm rạng rỡ nụ cười – minh chứng rõ nét nhất cho tinh thần đoàn kết, yêu thương và sẵn sàng đồng hành cùng nhau của Nhà Faerie.\n\nMột lần nữa, xin nhiệt liệt chào mừng các bạn tân sinh viên đã chính thức trở thành một phần không thể thiếu của Nhà Faerie! Chúc cho những năm tháng thanh xuân của các bạn tại FPTU Quy Nhơn sẽ luôn rực rỡ, tràn đầy năng lượng và viết nên thật nhiều kỷ niệm đẹp dưới mái nhà chung Brothers & Sisters! 💙🔥",
 };
+
+// Full text of a bundled story, used when the API returns the same story without a body.
+function bundledStoryBody(story: FaerieEvent) {
+  return [...events2026, ...events2026QuyNhon].find((item) => item.date === story.date && item.title === story.title)?.body;
+}
 
 function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = false }: { story?: FaerieEvent; loading: boolean; error: boolean; onBack: () => void; backLabel: string; isQuyNhon?: boolean }) {
   if (!story) {
@@ -72,7 +78,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
     );
   }
 
-  const articleText = story.body || eventStories[`${story.date}-${story.title}`] || story.description;
+  const articleText = story.body || eventStories[`${story.date}-${story.title}`] || bundledStoryBody(story) || story.description;
   const paragraphs = articleText.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
   const richBlocks = Array.isArray(story.bodyBlocks) ? story.bodyBlocks.slice(0, 100).filter((block) =>
     Array.isArray(block?.runs) && block.runs.some((run) => typeof run?.text === "string" && run.text.trim())) : [];
@@ -82,7 +88,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
       <header className="news-story-header">
         {images[0] ? (
           <figure className="news-story-cover">
-            <img src={normalizeAssetUrl(images[0], isQuyNhon)} alt={`${story.title} — ảnh 1`} fetchPriority="high" />
+            <img src={assetUrl(images[0], isQuyNhon)} alt={`${story.title} — ảnh 1`} fetchPriority="high" />
             <figcaption>FAERIE HOUSE / {story.year}</figcaption>
           </figure>
         ) : (
@@ -119,7 +125,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
           <OrnamentalDivider label="02 / HÌNH ẢNH" />
           <div className="news-story-gallery-heading"><h2>NHỮNG KHOẢNH KHẮC<br /><em>ĐÁNG NHỚ.</em></h2></div>
           <div className="news-story-gallery-grid">{images.slice(1).map((src, index) => (
-            <figure key={`${src}-${index}`}><img src={normalizeAssetUrl(src, isQuyNhon)} alt={`${story.title} — ảnh ${index + 2}`} loading="lazy" decoding="async" /><figcaption>{String(index + 2).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</figcaption></figure>
+            <figure key={`${src}-${index}`}><img src={assetUrl(src, isQuyNhon)} alt={`${story.title} — ảnh ${index + 2}`} loading="lazy" decoding="async" /><figcaption>{String(index + 2).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</figcaption></figure>
           ))}</div>
         </section>
       )}
@@ -152,7 +158,7 @@ function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
           <div className={`avatar ${photo ? "has-photo" : avatarTones[person.index % avatarTones.length]}`}>
             {/* Initials stay underneath the photo, so a card never looks empty while it loads. */}
             <span aria-hidden="true">{initials(person.name)}</span>
-            {photo && <img src={photo} srcSet={cardSrcSet(photo)} sizes={variant === "featured" ? "(max-width: 767px) 44vw, 330px" : "(max-width: 767px) 46vw, (max-width: 1023px) 30vw, 220px"} alt="" loading="lazy" decoding="async" />}
+            {photo && <img src={photo} srcSet={cardSrcSet(photo)} sizes={variant === "featured" ? "(max-width: 767px) 44vw, 330px" : "(max-width: 767px) 46vw, (max-width: 1023px) 30vw, 220px"} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
             <small aria-hidden="true">{(person.index + 1).toString().padStart(2, "0")}</small>
           </div>
           <div className="member-front-info">
@@ -166,16 +172,6 @@ function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
       </button>
     </article>
   );
-}
-
-function normalizeAssetUrl(src?: string, isQuyNhon = false): string {
-  if (!src) return "";
-  // Nếu là link tuyệt đối (http://, https://) hoặc bắt đầu bằng '/', giữ nguyên:
-  if (/^https?:\/\//i.test(src) || src.startsWith("/")) {
-    return src;
-  }
-  // Chỉ nối '../' khi là đường dẫn tương đối cục bộ trên trang Quy Nhơn:
-  return isQuyNhon && !src.startsWith("..") ? `../${src}` : src;
 }
 
 function EventPhotoGallery({ images, title }: { images: string[]; title: string }) {
@@ -609,8 +605,6 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
   const [selectedMember, setSelectedMember] = useState<MemberProfile | null>(null);
   const closeMemberProfile = useCallback(() => setSelectedMember(null), []);
   const totalMembers = currentMembers.length;
-  const hasQuyNhonContent = totalMembers > 0 || newsItems.length > 0;
-  const quyNhonFeatureImage = isQuyNhon ? newsItems.flatMap((item) => item.images ?? []).find(Boolean) : undefined;
   const archiveYears = useMemo(() => [...new Set(newsItems.map((story) => story.year))].sort((first, second) => Number(second) - Number(first)), [newsItems]);
   const availableArchiveYears = archiveYears.length ? archiveYears : isQuyNhon ? ["2026"] : [];
   const selectedArchiveYear = archiveYears.includes(archiveYear) ? archiveYear : archiveYears[0] || "2026";
@@ -695,26 +689,21 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
     const loadMembers = async () => {
       const response = await fetch(`${apiBaseUrl}/api/v1/members?year=2026&campus=${campus}`, { signal: controller.signal });
       if (!response.ok) return;
-      const data: { members?: MemberProfile[] } = await response.json();
-      if (Array.isArray(data.members) && data.members.every((person) =>
-        typeof person.name === "string" && typeof person.title === "string" &&
-        ["Mentor", "Supporter", "Leadership", "Member"].includes(person.group))) {
-        setCurrentMembers(data.members);
-      }
+      const members = parseMembers(await response.json());
+      if (mounted && members) setCurrentMembers(members);
     };
 
     const loadNews = async () => {
       try {
         const response = await fetch(`${apiBaseUrl}/api/v1/news?campus=${campus}`, { signal: controller.signal });
         if (!response.ok) throw new Error("News API unavailable");
-        const data: { news?: FaerieEvent[] } = await response.json();
-        if (Array.isArray(data.news) && data.news.every((item) =>
-          typeof item.date === "string" && typeof item.title === "string" &&
-          typeof item.description === "string" && Array.isArray(item.images))) {
+        const news = parseNews(await response.json());
+        if (!mounted) return;
+        if (news) {
           const localEvents = isQuyNhon ? events2026QuyNhon : events2026;
-          const apiTitles = new Set(data.news.map((item) => item.title.trim().toLowerCase()));
+          const apiTitles = new Set(news.map((item) => item.title.trim().toLowerCase()));
           const extraLocal = localEvents.filter((item) => !apiTitles.has(item.title.trim().toLowerCase()));
-          const combined = [...data.news, ...extraLocal].sort((a, b) => {
+          const combined = [...news, ...extraLocal].sort((a, b) => {
             const dateNum = (story: FaerieEvent) => Number(`${story.year || "2026"}${story.date.slice(3, 5)}${story.date.slice(0, 2)}`);
             return dateNum(b) - dateNum(a);
           });
@@ -732,12 +721,8 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       try {
         const response = await fetch(`${apiBaseUrl}/api/v1/popup?campus=${campus}`, { signal: controller.signal });
         if (!response.ok) return;
-        const data: { popup?: PromoSettings } = await response.json();
-        const popup = data.popup;
-        if (mounted && popup && typeof popup.enabled === "boolean" &&
-            [popup.title, popup.description, popup.image, popup.facebookUrl].every((value) => typeof value === "string")) {
-          setPromoSettings(popup);
-        }
+        const popup = parsePopup(await response.json());
+        if (mounted && popup) setPromoSettings({ ...popup, image: assetUrl(popup.image, isQuyNhon) });
       } catch { /* Leave the promotion off when the API is unavailable. */ }
       finally { if (mounted) setPromoReady(true); }
     };
@@ -748,7 +733,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       controller.abort();
       window.clearTimeout(timeout);
     };
-  }, [campus]);
+  }, [campus, isQuyNhon]);
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -907,7 +892,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
     catch { /* The explicit HCM link also has a URL fallback. */ }
   };
 
-  const photoFor = (person: MemberProfile) => normalizeAssetUrl(person.photo, isQuyNhon) || (isQuyNhon ? "" : memberPhoto(year, person.name)) || undefined;
+  const photoFor = (person: MemberProfile) => assetUrl(person.photo, isQuyNhon) || (isQuyNhon ? "" : memberPhoto(year, person.name)) || undefined;
   const featuredMembers = currentMembers.map((person, index) => ({ ...person, index })).filter((person) => person.group !== "Member").slice(0, 8);
   const navItems: { label: string; section: NavSection }[] = [
     { label: "Home", section: "home" }, { label: "About", section: "about" }, { label: "Members", section: "members" },
@@ -1108,7 +1093,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                   <span className="chronicle-marker" aria-hidden="true"><RuneIcon kind={(["star", "wing", "sprout", "gate", "hearth", "eye", "legacy", "kindness"] as const)[index % 8]} size={18} /></span>
                   <div className={`v-event-media ${event.tone} ${event.images?.length ? "has-photos" : ""}`}>
                     {event.images?.length ? (
-                      <EventPhotoGallery images={event.images.map((src) => normalizeAssetUrl(src, isQuyNhon))} title={event.title} />
+                      <EventPhotoGallery images={event.images.map((src) => assetUrl(src, isQuyNhon))} title={event.title} />
                     ) : (
                       <div className="v-event-symbol" aria-hidden="true"><RuneIcon kind="wing" size={72} /></div>
                     )}
@@ -1248,7 +1233,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       ) : tab === "news" ? (
         <div className="news-page tactical-page page-enter">
           <section className="news-hero section-shell">
-            {newsItems[0]?.images?.[0] && <img className="news-hero-plate" src={normalizeAssetUrl(newsItems[0].images[0], isQuyNhon)} alt="" aria-hidden="true" decoding="async" />}
+            {newsItems[0]?.images?.[0] && <img className="news-hero-plate" src={assetUrl(newsItems[0].images[0], isQuyNhon)} alt="" aria-hidden="true" decoding="async" />}
             <MagicalParticles count={12} />
             <p className="realm-kicker"><span className="realm-kicker-index">01</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie House · Journal</p>
             <h1>FAERIE<br /><em>NEWS.</em></h1>
@@ -1270,7 +1255,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                   aria-label={`Đọc bài viết ${event.title}`}>
                   <div className="news-card-image">
                     {event.images?.[0] ? (
-                      <img src={normalizeAssetUrl(event.images[0], isQuyNhon)} alt={`Faerie — ${event.title}, ${displayDate(event.date, event.year)}`} loading={index < 3 ? "eager" : "lazy"} decoding="async" />
+                      <img src={assetUrl(event.images[0], isQuyNhon)} alt={`Faerie — ${event.title}, ${displayDate(event.date, event.year)}`} loading={index < 3 ? "eager" : "lazy"} decoding="async" />
                     ) : (
                       <span className="news-card-image-placeholder"><RuneIcon kind="wing" size={56} /></span>
                     )}
