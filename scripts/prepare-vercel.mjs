@@ -16,8 +16,10 @@ const root = process.argv.find((arg, index) => index > 1 && !arg.startsWith("--"
 const checkOnly = process.argv.includes("--check");
 const apiUrl = process.env.NEXT_PUBLIC_FAERIE_API_URL ?? "https://faerienews-backend.onrender.com";
 const apiOrigin = new URL(apiUrl).origin;
-// Image hosts that API records point at besides the API itself (checked against live data 2026-12-16).
-const EXTRA_IMAGE_ORIGINS = ["https://faeriehouse.onrender.com"];
+// Image hosts that API records point at besides the API itself (checked against live data 2026-12-17):
+// the old frontend host, and the production backend, which serves uploaded member/news/popup photos
+// at absolute URLs stored in the database, whatever API URL this build uses.
+const EXTRA_IMAGE_ORIGINS = ["https://faeriehouse.onrender.com", "https://faerienews-backend.onrender.com"];
 
 // Files that may exist next to the output but must never be uploaded or served.
 // Build by-products the Vite/Cloudflare plugins write into the client folder. Vercel would serve them:
