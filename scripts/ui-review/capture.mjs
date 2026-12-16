@@ -79,7 +79,7 @@ const report = [];
 await mkdir(join(outDir, "flows"), { recursive: true });
 
 for (const [vpName, vp] of Object.entries(viewports)) {
-  const context = await browser.newContext({ viewport: vp, reducedMotion: "no-preference" });
+  const context = await browser.newContext({ viewport: vp, reducedMotion: "no-preference", bypassCSP: true /* the tool injects a style to hide the promo; CSP blocks that by design */ });
   const page = await context.newPage();
   for (const view of views) {
     if (only && !only.has(view.id)) continue;
@@ -128,7 +128,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
 
 // Responsive overflow sweep at the extra widths required by the brief.
 for (const width of only ? [] : extraWidths) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, bypassCSP: true });
   const page = await context.newPage();
   for (const view of [views[0], views[1], views[2], views[4]]) {
     await open(page, view, width);
