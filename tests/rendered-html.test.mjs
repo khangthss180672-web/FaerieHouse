@@ -69,7 +69,8 @@ test("renders the full Quy Nhơn shell with its own members, stories and news", 
   assert.match(html, /href="\.\/" aria-current="page"[^>]*>Campus Quy Nhơn<\/a>/);
   assert.match(html, /THÀNH VIÊN<\/small><strong>15<\/strong>/);
   assert.match(html, /HeroQuyNhon\.webp/);
-  assert.match(html, /Khởi động Faerie Quy Nhơn 2026/);
+  // The bundled Quy Nhơn story (API stories load in the browser, after this server render).
+  assert.match(html, /BUỔI RA MẮT VÀ GẶP GỠ TÂN SINH VIÊN NHÀ FAERIE/);
   assert.doesNotMatch(html, /TP\.HCM Campus/);
 });
 

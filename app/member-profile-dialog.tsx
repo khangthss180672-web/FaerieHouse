@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { facebookUrl, httpsUrl } from "./safe-url";
 
 export type MemberDetails = {
   name: string;
@@ -14,28 +15,6 @@ export type MemberDetails = {
   cohort?: string;
   certificates?: { title: string; url: string }[];
 };
-
-function facebookLink(value?: string) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    return url.protocol === "https:" &&
-      (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" || host === "fb.me")
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function certificateLink(value?: string) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" ? url.href : null;
-  } catch { return null; }
-}
 
 function displayBirthDate(value?: string) {
   const date = value?.trim() || "";
@@ -59,8 +38,8 @@ export default function MemberProfileDialog({
   const backdropPressed = useRef(false);
   const [isClosing, setIsClosing] = useState(false);
   const fullName = member.fullName || member.name;
-  const facebook = facebookLink(member.facebookUrl);
-  const certificates = Array.isArray(member.certificates) ? member.certificates.filter((item) => typeof item?.title === "string" && item.title.trim() && certificateLink(item.url)) : [];
+  const facebook = facebookUrl(member.facebookUrl);
+  const certificates = Array.isArray(member.certificates) ? member.certificates.filter((item) => typeof item?.title === "string" && item.title.trim() && httpsUrl(item.url)) : [];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -186,7 +165,7 @@ export default function MemberProfileDialog({
 
           {certificates.length > 0 && <section className="member-profile-section" aria-labelledby="member-profile-certificates-heading">
             <h3 id="member-profile-certificates-heading">Chứng nhận</h3>
-            <ul className="member-profile-certificates">{certificates.map((item, index) => <li key={`${item.title}-${index}`}><a href={certificateLink(item.url) ?? undefined} target="_blank" rel="noopener noreferrer">{item.title} <span aria-hidden="true">↗</span></a></li>)}</ul>
+            <ul className="member-profile-certificates">{certificates.map((item, index) => <li key={`${item.title}-${index}`}><a href={httpsUrl(item.url) ?? undefined} target="_blank" rel="noopener noreferrer">{item.title} <span aria-hidden="true">↗</span></a></li>)}</ul>
           </section>}
 
           <section className="member-profile-section" aria-labelledby="member-profile-facebook-heading">
