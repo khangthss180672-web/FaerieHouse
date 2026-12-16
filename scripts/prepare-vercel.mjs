@@ -132,7 +132,7 @@ const vercel = {
     // CSP only acts on documents; sending ~1.6 kB of hashes with every image, font and script is waste.
     { source: "/((?!assets/|_next/static/|fonts/|images/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     // Social previews and the icon may be embedded by other sites (link unfurls, bookmarks).
-    { source: "/(og\\.png|images/faerie-icon(-48|-180)?\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
+    { source: "/(og\\.png|images/faerie-icon\\.png|images/faerie-icon-48\\.png|images/faerie-icon-180\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
     // Content-hashed bundles: /assets (vinext 0.x), /_next/static (vinext 1.x: hashed chunks, build-id folders).
     { source: "/assets/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
@@ -140,6 +140,22 @@ const vercel = {
     { source: "/images/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
   ],
 };
+
+// Vercel compiles header sources with path-to-regexp, which rejects nested groups.
+for (const { source } of vercel.headers) {
+  // A lookahead like (?!...) inside a group is accepted; a nested capture group is not.
+  const stack = [];
+  const text = source.replace(/\\./g, "");
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") {
+      const lookaround = text[i + 1] === "?";
+      if (!lookaround && stack.length) { console.error(`Invalid Vercel header source (nested group): ${source}`); process.exit(1); }
+      stack.push(lookaround);
+    } else if (text[i] === ")") stack.pop();
+  }
+  const depth = stack.length;
+  if (depth !== 0 || !source.startsWith("/")) { console.error(`Invalid Vercel header source: ${source}`); process.exit(1); }
+}
 
 if (checkOnly) {
   const current = JSON.parse(await readFile(join(root, "vercel.json"), "utf8").catch(() => "{}"));
