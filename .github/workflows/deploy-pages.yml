@@ -37,6 +37,7 @@ jobs:
 
       - name: Build static site
         env:
+          GITHUB_PAGES_EXPORT: "true"
           NEXT_PUBLIC_SITE_URL: https://vutheanh11.github.io/FaerieHouse/
         run: npm run build
 

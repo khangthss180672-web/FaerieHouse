@@ -1,7 +1,7 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
 
-const githubPagesBase = process.env.GITHUB_ACTIONS === "true"
+const githubPagesBase = process.env.GITHUB_PAGES_EXPORT === "true"
   ? `/${process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "FaerieHouse"}/`
   : "/";
 
