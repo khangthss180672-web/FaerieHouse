@@ -880,7 +880,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
   );
 
   return (
-    <main className={`app-shell tab-${tab.toLowerCase()}${isQuyNhon ? " campus-quy-nhon" : ""}`}>
+    <main className={`app-shell tab-${tab.toLowerCase()}${isQuyNhon ? " campus-quy-nhon" : ""}${veil ? " has-navigated" : ""}`}>
       <a className="skip-link" href="#noi-dung">Bỏ qua tới nội dung chính</a>
       <div className="realm-ambient" aria-hidden="true" />
       {veil > 0 && <span key={veil} className="realm-veil" aria-hidden="true" />}
@@ -917,14 +917,29 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           {/* ---------- I. Hero: Enter the Realm ---------- */}
           <section className="v-hero realm-hero" aria-labelledby="faerie-hero-title" ref={heroRef}>
             <div className="realm-hero-plate">
-              <img
-                className="hero-photo"
-                src={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon.webp" : "images/events/2026/team-building/TeamBuilding_1.webp"}
-                alt={isQuyNhon ? "Các thành viên Faerie Quy Nhơn" : "Các thành viên Faerie cùng nhau trong buổi Team Building ngoài trời"}
-                width={isQuyNhon ? 1920 : 1440}
-                height={isQuyNhon ? 1278 : 960}
-                fetchPriority="high"
-              />
+              {/* Phones and small tablets show only the centre of the photo (a tall box with object-fit: cover),
+                  so they get that centre strip at the same resolution: identical visible pixels, half the bytes. */}
+              {/* React does not preload an <img> inside <picture>; these match the two sources (hoisted to <head>). */}
+              <link rel="preload" as="image" fetchPriority="high" media="(max-width: 767px)"
+                href={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon-portrait.webp" : "images/events/2026/team-building/TeamBuilding_1-portrait.webp"} />
+              <link rel="preload" as="image" fetchPriority="high" media="(min-width: 768px)"
+                href={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon.webp" : "images/events/2026/team-building/TeamBuilding_1.webp"} />
+              <picture>
+                <source
+                  media="(max-width: 767px)"
+                  srcSet={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon-portrait.webp" : "images/events/2026/team-building/TeamBuilding_1-portrait.webp"}
+                  width={isQuyNhon ? 960 : 720}
+                  height={isQuyNhon ? 1278 : 960}
+                />
+                <img
+                  className="hero-photo"
+                  src={isQuyNhon ? "../images/events/2026/quynhon/hero/HeroQuyNhon.webp" : "images/events/2026/team-building/TeamBuilding_1.webp"}
+                  alt={isQuyNhon ? "Các thành viên Faerie Quy Nhơn" : "Các thành viên Faerie cùng nhau trong buổi Team Building ngoài trời"}
+                  width={isQuyNhon ? 1920 : 1440}
+                  height={isQuyNhon ? 1278 : 960}
+                  fetchPriority="high"
+                />
+              </picture>
             </div>
             <span className="realm-hero-light" aria-hidden="true" />
             <ForestLayers base={assetBase} />
@@ -986,6 +1001,10 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               <figure className="v-photo-main">
                 <img
                   src={isQuyNhon ? "../images/events/2026/quynhon/about/AboutQuyNhon.webp" : "images/events/2026/offline/HopOffline_3.webp"}
+                  srcSet={isQuyNhon
+                    ? "../images/events/2026/quynhon/about/AboutQuyNhon-768.webp 768w, ../images/events/2026/quynhon/about/AboutQuyNhon.webp 1400w"
+                    : "images/events/2026/offline/HopOffline_3-768.webp 768w, images/events/2026/offline/HopOffline_3.webp 1440w"}
+                  sizes="(max-width: 767px) 83vw, (max-width: 1023px) 87vw, 724px"
                   alt={isQuyNhon ? "Thành viên Faerie Quy Nhơn cùng trò chuyện trong buổi họp mặt" : "Thành viên Faerie cùng trò chuyện và vỗ tay trong buổi họp offline"}
                   loading="lazy"
                   decoding="async"
@@ -994,7 +1013,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               </figure>
               {!isQuyNhon && (
                 <figure className="v-photo-inset">
-                  <img src="images/events/2026/kickoff-august/KickOff_2.webp" alt="Khoảnh khắc Kick Off Faerie 2026" loading="lazy" decoding="async" />
+                  <img src="images/events/2026/kickoff-august/KickOff_2.webp" srcSet="images/events/2026/kickoff-august/KickOff_2-480.webp 480w, images/events/2026/kickoff-august/KickOff_2.webp 1440w" sizes="(max-width: 767px) 39vw, (max-width: 1023px) 36vw, 304px" alt="Khoảnh khắc Kick Off Faerie 2026" loading="lazy" decoding="async" />
                 </figure>
               )}
               <img className="lore-emblem" src={emblemSrc} alt="" aria-hidden="true" width={132} height={132} loading="lazy" decoding="async" />
