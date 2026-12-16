@@ -16,9 +16,14 @@ const root = process.argv.find((arg, index) => index > 1 && !arg.startsWith("--"
 const checkOnly = process.argv.includes("--check");
 const apiUrl = process.env.NEXT_PUBLIC_FAERIE_API_URL ?? "https://faerienews-backend.onrender.com";
 const apiOrigin = new URL(apiUrl).origin;
+// Image hosts that API records point at besides the API itself (checked against live data 2026-12-16).
+const EXTRA_IMAGE_ORIGINS = ["https://faeriehouse.onrender.com"];
 
 // Files that may exist next to the output but must never be uploaded or served.
-const REMOVE = ["_headers"]; // Cloudflare-only header file emitted by vinext; Vercel would serve it as a page.
+// Build by-products the Vite/Cloudflare plugins write into the client folder. Vercel would serve them:
+// _headers (Cloudflare header rules), .assetsignore (Cloudflare upload list), .vite/manifest.json (maps
+// source file paths to bundles).
+const REMOVE = ["_headers", ".assetsignore", ".vite"];
 const FORBIDDEN = [
   { test: (path) => /(^|\/)\.env(\.|$)/.test(path), why: "environment file" },
   { test: (path) => /(^|\/)\.git(\/|$)/.test(path), why: "git metadata" },
@@ -26,6 +31,7 @@ const FORBIDDEN = [
   { test: (path) => /\.(tsx?|mts|cts|py|log|sql|sqlite|db|bak|zip|tar|gz|7z|pem|key)$/.test(path), why: "source, log, archive or key file" },
   { test: (path) => /^(server|ssr)\//.test(path) || /vinext-server\.json$|wrangler\.json$/.test(path), why: "server build output" },
   { test: (path) => /(^|\/)(outputs|ui-review|docs|scripts|tests)\//.test(path), why: "internal review or documentation file" },
+  { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$)/.test(path), why: "build by-product (manifest or host config)" },
 ];
 const FORBIDDEN_CONTENT = [/prerenderSecret/, /VERCEL_OIDC_TOKEN/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 // Local-only folders the Vercel CLI never uploads (.vercel holds the project link).
@@ -47,7 +53,7 @@ try { await stat(join(root, "index.html")); } catch {
   process.exit(1);
 }
 
-if (!checkOnly) for (const file of REMOVE) await rm(join(root, file), { force: true });
+if (!checkOnly) for (const file of REMOVE) await rm(join(root, file), { force: true, recursive: true });
 let files = await walk(root);
 if (!checkOnly) {
   for (const file of files.filter((path) => /(^|\/)\.env/.test(path))) await rm(join(root, file), { force: true });
@@ -65,7 +71,6 @@ for (const file of files) {
     if (/\.js$/.test(file) && /\/\/# sourceMappingURL=/.test(text)) problems.push(`${file}: references a source map`);
   }
 }
-if (checkOnly && files.includes("_headers")) problems.push("_headers: Cloudflare header file would be served as a page");
 if (problems.length) {
   console.error(`Refusing to deploy ${root}:\n  ${problems.join("\n  ")}`);
   process.exit(1);
@@ -88,8 +93,9 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "style-src-elem 'self'",
   "style-src-attr 'unsafe-inline'",
-  // data: = the small SVG textures inlined in globals.css; the API origin serves news and member photos.
-  `img-src 'self' data: ${apiOrigin}`,
+  // data: = the small SVG textures inlined in globals.css. Photos in API records are hosted on the API
+  // origin and on the Render copy of this site (faeriehouse.onrender.com).
+  `img-src 'self' data: ${[...new Set([apiOrigin, ...EXTRA_IMAGE_ORIGINS])].join(" ")}`,
   "font-src 'self'",
   // The news/members API, and ipwho.is for the one-time campus suggestion (app/faerie-home.tsx).
   `connect-src 'self' ${apiOrigin} https://ipwho.is`,
@@ -134,6 +140,6 @@ if (checkOnly) {
 } else {
   await writeFile(join(root, "vercel.json"), `${JSON.stringify(vercel, null, 2)}\n`);
   // Defense in depth for the upload itself.
-  await writeFile(join(root, ".vercelignore"), [".env", ".env.*", "*.map", "_headers", ".git", ""].join("\n"));
+  await writeFile(join(root, ".vercelignore"), [".env", ".env.*", "*.map", "_headers", ".assetsignore", ".vite", ".git", ""].join("\n"));
   console.log(`Prepared ${root}: ${files.length} files checked, ${hashes.size} inline script hashes in the CSP.`);
 }
