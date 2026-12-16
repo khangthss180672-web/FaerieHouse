@@ -25,7 +25,8 @@ const EXTRA_IMAGE_ORIGINS = ["https://faeriehouse.onrender.com", "https://faerie
 // Build by-products the Vite/Cloudflare plugins write into the client folder. Vercel would serve them:
 // _headers (Cloudflare header rules), .assetsignore (Cloudflare upload list), .vite/manifest.json (maps
 // source file paths to bundles).
-const REMOVE = ["_headers", ".assetsignore", ".vite", ".gitignore"]; // .gitignore: written by `vercel link`
+// vinext-client-entry-manifest.json: vinext 1.x build manifest, referenced by no page or script.
+const REMOVE = ["_headers", ".assetsignore", ".vite", ".gitignore", "vinext-client-entry-manifest.json"]; // .gitignore: written by `vercel link`
 const FORBIDDEN = [
   { test: (path) => /(^|\/)\.env(\.|$)/.test(path), why: "environment file" },
   { test: (path) => /(^|\/)\.git(\/|$)/.test(path), why: "git metadata" },
@@ -33,7 +34,7 @@ const FORBIDDEN = [
   { test: (path) => /\.(tsx?|mts|cts|py|log|sql|sqlite|db|bak|zip|tar|gz|7z|pem|key)$/.test(path), why: "source, log, archive or key file" },
   { test: (path) => /^(server|ssr)\//.test(path) || /vinext-server\.json$|wrangler\.json$/.test(path), why: "server build output" },
   { test: (path) => /(^|\/)(outputs|ui-review|docs|scripts|tests)\//.test(path), why: "internal review or documentation file" },
-  { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$|\.gitignore$)/.test(path), why: "build by-product (manifest or host config)" },
+  { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$|\.gitignore$|vinext-client-entry-manifest\.json$)/.test(path), why: "build by-product (manifest or host config)" },
 ];
 const FORBIDDEN_CONTENT = [/prerenderSecret/, /VERCEL_OIDC_TOKEN/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 // Local-only folders the Vercel CLI never uploads (.vercel holds the project link).
@@ -127,10 +128,12 @@ const vercel = {
   headers: [
     { source: "/(.*)", headers: security },
     // CSP only acts on documents; sending ~1.6 kB of hashes with every image, font and script is waste.
-    { source: "/((?!assets/|fonts/|images/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
+    { source: "/((?!assets/|_next/static/|fonts/|images/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     // Social previews and the icon may be embedded by other sites (link unfurls, bookmarks).
     { source: "/(og\\.png|images/faerie-icon\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
+    // Content-hashed bundles: /assets (vinext 0.x), /_next/static (vinext 1.x: hashed chunks, build-id folders).
     { source: "/assets/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     { source: "/fonts/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
     { source: "/images/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
   ],
@@ -143,6 +146,6 @@ if (checkOnly) {
 } else {
   await writeFile(join(root, "vercel.json"), `${JSON.stringify(vercel, null, 2)}\n`);
   // Defense in depth for the upload itself.
-  await writeFile(join(root, ".vercelignore"), [".env", ".env.*", "*.map", "_headers", ".assetsignore", ".vite", ".git", ""].join("\n"));
+  await writeFile(join(root, ".vercelignore"), [".env", ".env.*", "*.map", "_headers", ".assetsignore", ".vite", ".git", "vinext-client-entry-manifest.json", ""].join("\n"));
   console.log(`Prepared ${root}: ${files.length} files checked, ${hashes.size} inline script hashes in the CSP.`);
 }
