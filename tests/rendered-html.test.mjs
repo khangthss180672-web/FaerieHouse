@@ -53,7 +53,7 @@ test("renders the Faerie website and its current navigation", async () => {
   assert.match(html, /Faerie là một mảnh ghép/);
   assert.match(html, /property="og:image"/);
   // Like Next.js, icon URLs are emitted as written (not joined with metadataBase): same-origin.
-  assert.match(html, /rel="icon" href="\/images\/faerie-icon\.png"/);
+  assert.match(html, /rel="icon" href="\/images\/faerie-icon-48\.png"/);
   assert.doesNotMatch(html, /site-watermark-overlay|faerie-credit-watermark/);
 });
 

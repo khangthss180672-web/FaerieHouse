@@ -36,7 +36,9 @@ const FORBIDDEN = [
   { test: (path) => /(^|\/)(outputs|ui-review|docs|scripts|tests)\//.test(path), why: "internal review or documentation file" },
   { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$|\.gitignore$|vinext-client-entry-manifest\.json$)/.test(path), why: "build by-product (manifest or host config)" },
 ];
-const FORBIDDEN_CONTENT = [/prerenderSecret/, /VERCEL_OIDC_TOKEN/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
+// Build-time secrets (vinext 0.x prerenderSecret; vinext 1.x __VINEXT_*_SECRET / preview-mode keys, which
+// live in dist/server only), the Vercel OIDC token and private keys must never reach the deploy folder.
+const FORBIDDEN_CONTENT = [/prerenderSecret/, /__VINEXT_[A-Z_]*(SECRET|SIGNING_KEY|ENCRYPTION_KEY)/, /VERCEL_OIDC_TOKEN/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 // Local-only folders the Vercel CLI never uploads (.vercel holds the project link).
 const SKIP_DIRS = new Set([".vercel"]);
 
@@ -130,7 +132,7 @@ const vercel = {
     // CSP only acts on documents; sending ~1.6 kB of hashes with every image, font and script is waste.
     { source: "/((?!assets/|_next/static/|fonts/|images/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     // Social previews and the icon may be embedded by other sites (link unfurls, bookmarks).
-    { source: "/(og\\.png|images/faerie-icon\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
+    { source: "/(og\\.png|images/faerie-icon(-48|-180)?\\.png)", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
     // Content-hashed bundles: /assets (vinext 0.x), /_next/static (vinext 1.x: hashed chunks, build-id folders).
     { source: "/assets/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
