@@ -5,6 +5,14 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // The site ships as a static export with no image optimizer, so next/image would only add
+      // a loader shim. Images are pre-sized WebP files served from public/ with explicit
+      // loading/decoding hints instead.
+      "@next/next/no-img-element": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -13,6 +21,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "backup/**",
     "next-env.d.ts",
+    // Build output and local tool state:
+    "dist/**",
+    ".wrangler/**",
+    "outputs/**",
   ]),
 ]);
 
