@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import EventPromoDialog, { type PromoSettings } from "./event-promo-dialog";
 import MemberProfileDialog, { type MemberDetails } from "./member-profile-dialog";
 import { campusFromIpLocation, IP_CAMPUS_KEY, MANUAL_CAMPUS_KEY } from "./campus-routing";
-import { ForestLayers, MagicalParticles, OrnamentalDivider, roman, RuneCircle, RuneIcon, SectionHeading } from "./realm-ui";
+import { chapterNumber, ForestLayers, MagicalParticles, OrnamentalDivider, RuneCircle, RuneIcon, SectionHeading } from "./realm-ui";
 
 type Tab = "Introduce" | "members" | "top20" | "news";
 type NavSection = "home" | "about" | "members" | "stories" | "news";
@@ -100,7 +100,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
         </div>
       </header>
       <section className="news-story-article section-shell" aria-label={`Bài viết ${story.title}`}>
-        <div className="news-story-aside"><span>I / CÂU CHUYỆN</span><strong>{displayDate(story.date, story.year)}</strong><small>{story.location}</small></div>
+        <div className="news-story-aside"><span>01 / CÂU CHUYỆN</span><strong>{displayDate(story.date, story.year)}</strong><small>{story.location}</small></div>
         <div className="news-story-prose">
           {richBlocks.length ? richBlocks.map((block, blockIndex) => (
             <p key={blockIndex}>
@@ -116,7 +116,7 @@ function NewsStoryPage({ story, loading, error, onBack, backLabel, isQuyNhon = f
       </section>
       {images.length > 1 && (
         <section className="news-story-gallery section-shell" aria-label={`Hình ảnh ${story.title}`}>
-          <OrnamentalDivider label="II / HÌNH ẢNH" />
+          <OrnamentalDivider label="02 / HÌNH ẢNH" />
           <div className="news-story-gallery-heading"><h2>NHỮNG KHOẢNH KHẮC<br /><em>ĐÁNG NHỚ.</em></h2></div>
           <div className="news-story-gallery-grid">{images.slice(1).map((src, index) => (
             <figure key={`${src}-${index}`}><img src={normalizeAssetUrl(src, isQuyNhon)} alt={`${story.title} — ảnh ${index + 2}`} loading="lazy" decoding="async" /><figcaption>{String(index + 2).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</figcaption></figure>
@@ -136,12 +136,23 @@ function ChampionCard({ person, photo, order, onOpen, variant = "standard" }: {
       <button type="button" className="member-card-button" aria-haspopup="dialog" onClick={onOpen}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty("--spot-x", `${((event.clientX - box.left) / box.width) * 100}%`);
-          event.currentTarget.style.setProperty("--spot-y", `${((event.clientY - box.top) / box.height) * 100}%`);
+          const x = (event.clientX - box.left) / box.width;
+          const y = (event.clientY - box.top) / box.height;
+          event.currentTarget.style.setProperty("--spot-x", `${x * 100}%`);
+          event.currentTarget.style.setProperty("--spot-y", `${y * 100}%`);
+          // Gentle champion-card tilt (applied by CSS only for fine pointers).
+          event.currentTarget.style.setProperty("--ry", `${((x - .5) * 7).toFixed(2)}deg`);
+          event.currentTarget.style.setProperty("--rx", `${((.5 - y) * 6).toFixed(2)}deg`);
+        }}
+        onPointerLeave={(event) => {
+          event.currentTarget.style.setProperty("--rx", "0deg");
+          event.currentTarget.style.setProperty("--ry", "0deg");
         }}>
         <div className="member-card-surface">
           <div className={`avatar ${photo ? "has-photo" : avatarTones[person.index % avatarTones.length]}`}>
-            {photo ? <img src={photo} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{initials(person.name)}</span>}
+            {/* Initials stay underneath the photo, so a card never looks empty while it loads. */}
+            <span aria-hidden="true">{initials(person.name)}</span>
+            {photo && <img src={photo} srcSet={cardSrcSet(photo)} sizes={variant === "featured" ? "(max-width: 767px) 44vw, 330px" : "(max-width: 767px) 46vw, (max-width: 1023px) 30vw, 220px"} alt="" loading="lazy" decoding="async" />}
             <small aria-hidden="true">{(person.index + 1).toString().padStart(2, "0")}</small>
           </div>
           <div className="member-front-info">
@@ -548,6 +559,15 @@ const memberPhotos: Partial<Record<RosterYear, Record<string, string>>> = {
   },
 };
 
+// 480 px derivatives of the 960 px member card photos (public/images/members/2026/cards/**/480/).
+// Cards show them at ~200–330 px; the originals stay for the profile dialog and 2x screens.
+function cardSrcSet(photo?: string) {
+  const match = photo?.match(/^(.*members\/2026\/cards\/(?:quynhon\/)?)([^/]+\.webp)$/i);
+  if (!photo || !match) return undefined;
+  const encode = (url: string) => url.replace(/ /g, "%20"); // srcset splits on spaces
+  return `${encode(`${match[1]}480/${match[2]}`)} 480w, ${encode(photo)} 960w`;
+}
+
 function memberPhoto(year: RosterYear, name: string) {
   return memberPhotos[year]?.[name];
 }
@@ -568,6 +588,8 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
   const emblemSrc = `${assetBase}images/realm/faerie-emblem-512.webp`;
   const heroRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>("Introduce");
+  // Increments on every real view change; keys the one-shot "realm veil" transition.
+  const [veil, setVeil] = useState(0);
   const [navSection, setNavSection] = useState<NavSection>("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const year: RosterYear = 2026;
@@ -866,6 +888,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       setSelectedStoryKey(null);
       storyScrollPosition.current = null;
     }
+    if (nextTab !== tab) setVeil((count) => count + 1);
     setTab(nextTab);
     setMenuOpen(false);
     setNavSection(section ?? (nextTab === "Introduce" ? "home" : nextTab === "top20" ? "members" : nextTab));
@@ -905,6 +928,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
     <main className={`app-shell tab-${tab.toLowerCase()}${isQuyNhon ? " campus-quy-nhon" : ""}`}>
       <a className="skip-link" href="#noi-dung">Bỏ qua tới nội dung chính</a>
       <div className="realm-ambient" aria-hidden="true" />
+      {veil > 0 && <span key={veil} className="realm-veil" aria-hidden="true" />}
       <header className={`site-header realm-header${menuOpen ? " menu-is-open" : ""}`}>
         <span ref={progressRef} className="site-progress" style={{ transform: "scaleX(0)" }} aria-hidden="true" />
         <button className="brand" onClick={() => switchTab("Introduce", "home")}>
@@ -922,7 +946,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
         <nav id="site-main-nav" className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label="Điều hướng chính">
           <img className="main-nav-emblem" src={emblemSrc} alt="" aria-hidden="true" width={280} height={280} loading="lazy" decoding="async" />
           {navItems.map((item, index) => (
-            <button key={item.label} type="button" className={navSection === item.section ? "active" : ""} aria-current={navSection === item.section ? "page" : undefined} onClick={() => goToSection(item.section)}><span className="nav-index" aria-hidden="true">{roman(index + 1)}</span>{item.label}</button>
+            <button key={item.label} type="button" className={navSection === item.section ? "active" : ""} aria-current={navSection === item.section ? "page" : undefined} onClick={() => goToSection(item.section)}><span className="nav-index" aria-hidden="true">{chapterNumber(index + 1)}</span>{item.label}</button>
           ))}
           <div className="campus-selector campus-selector-mobile" role="group" aria-label="Chọn campus">{campusLinks}</div>
         </nav>
@@ -952,9 +976,9 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             <MagicalParticles count={18} />
             <div className="realm-hero-layout section-shell">
               <div className="v-hero-copy">
-                <p className="realm-kicker hero-step" style={{ "--step": 0 } as CSSProperties}><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />{isQuyNhon ? "Website chính thức của nhà Faerie · Brosis FPTU Quy Nhơn" : "Website chính thức của nhà Faerie · Brosis FPTU TP.HCM"}</p>
+                <p className="realm-kicker hero-step" style={{ "--step": 0 } as CSSProperties}><span className="realm-kicker-index">01</span><span className="realm-kicker-bar" aria-hidden="true" />{isQuyNhon ? "Website chính thức của nhà Faerie · Brosis FPTU Quy Nhơn" : "Website chính thức của nhà Faerie · Brosis FPTU TP.HCM"}</p>
                 <h1 id="faerie-hero-title">
-                  <span className="hero-eyebrow hero-step" style={{ "--step": 1 } as CSSProperties}>Enter the realm of</span>
+                  <span className="hero-eyebrow hero-step" style={{ "--step": 1 } as CSSProperties}>Welcome to</span>
                   <span className="hero-word hero-step" style={{ "--step": 2 } as CSSProperties}>FAERIE</span>
                 </h1>
                 <p className="hero-motto hero-step" style={{ "--step": 3 } as CSSProperties}><span aria-hidden="true">✦</span> One House. Many Stories. <span aria-hidden="true">✦</span></p>
@@ -984,7 +1008,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               <span className="v-coordinate" aria-hidden="true">{isQuyNhon ? <>13°46&apos;N / 109°14&apos;E</> : <>10°50&apos;N / 106°40&apos;E</>} · {isQuyNhon ? "QUY NHƠN" : "FPTU HCMC"}</span>
               {latestStory && (
                 <button type="button" className="v-hero-latest" onClick={() => openStory(latestStory)}>
-                  <small>Chương mới nhất · {latestStory.date.replace(".", "/")}/{latestStory.year}</small>
+                  <small>Mới nhất · {latestStory.date.replace(".", "/")}/{latestStory.year}</small>
                   <strong>{latestStory.title}</strong>
                   <span>Đọc câu chuyện <i aria-hidden="true">↗</i></span>
                 </button>
@@ -1021,7 +1045,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
               <img className="lore-emblem" src={emblemSrc} alt="" aria-hidden="true" width={132} height={132} loading="lazy" decoding="async" />
             </div>
             <div className="v-about-copy" data-reveal>
-              <p className="realm-kicker"><span className="realm-kicker-index">II</span><span className="realm-kicker-bar" aria-hidden="true" />House lore · Our mission</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">02</span><span className="realm-kicker-bar" aria-hidden="true" />House lore · Our mission</p>
               <h2>KHÔNG CHỈ<br />LÀ NGƯỜI<br /><em>DẪN ĐƯỜNG.</em></h2>
               <p className="v-about-lead">
                 {isQuyNhon
@@ -1031,7 +1055,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             </div>
             <ul className="v-values" aria-label="Giá trị của Faerie" data-reveal>
               {([["hearth", "BELONGING", "Một nơi để thuộc về."], ["sprout", "GROWTH", "Cùng nhau tiến bộ."], ["kindness", "KINDNESS", "Tử tế trong mọi kết nối."], ["legacy", "LEGACY", "Tiếp nối điều tốt đẹp."]] as const).map(([rune, name, line], index) => (
-                <li key={name}><span className="value-rune"><RuneIcon kind={rune} size={30} /></span><span className="value-index">{roman(index + 1)}</span><strong>{name}</strong><p>{line}</p></li>
+                <li key={name}><span className="value-rune"><RuneIcon kind={rune} size={30} /></span><span className="value-index">{chapterNumber(index + 1)}</span><strong>{name}</strong><p>{line}</p></li>
               ))}
             </ul>
           </section>
@@ -1039,7 +1063,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           {/* ---------- IV. Featured members ---------- */}
           {featuredMembers.length > 0 && (
             <section className="realm-guardians section-shell" aria-labelledby="guardians-title">
-              <SectionHeading index="III" kicker="Mentor · Supporter · Ban điều hành" id="guardians-title"
+              <SectionHeading index="03" kicker="Mentor · Supporter · Ban điều hành" id="guardians-title"
                 aside={<button type="button" className="fantasy-button is-ghost" onClick={() => switchTab("members")}><span>Xem toàn bộ {totalMembers} thành viên</span><b aria-hidden="true">→</b></button>}>
                 GUARDIANS<br /><em>OF THE HOUSE.</em>
               </SectionHeading>
@@ -1055,7 +1079,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="v-events realm-chronicles section-shell" id="events">
             <div className="v-section-heading realm-heading" data-reveal>
               <div>
-                <p className="realm-kicker"><span className="realm-kicker-index">IV</span><span className="realm-kicker-bar" aria-hidden="true" />The Chronicles · Hành trình Faerie</p>
+                <p className="realm-kicker"><span className="realm-kicker-index">04</span><span className="realm-kicker-bar" aria-hidden="true" />The Chronicles · Hành trình Faerie</p>
                 <h2 className="v-story-title">FAERIE<br /><em>STORY {selectedArchiveYear}</em></h2>
               </div>
               <p className="realm-heading-aside">
@@ -1091,7 +1115,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                     <span className="v-event-tag">{event.tag}</span>
                   </div>
                   <div className="v-event-copy">
-                    <p className="chronicle-chapter-label">Chapter {roman(index + 1)}</p>
+                    <p className="chronicle-chapter-label">Chapter {chapterNumber(index + 1)}</p>
                     <div className="v-event-date"><strong>{event.date.replace(".", "/")}</strong><span>{event.year}</span></div>
                     <h3>{event.title}</h3>
                     <p>{event.description}</p>
@@ -1107,7 +1131,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           {/* ---------- VI. New students ---------- */}
           <section className="student-guide section-shell" id="new-students" aria-labelledby="student-guide-title">
             <div className="student-guide-intro" data-reveal>
-              <p className="realm-kicker"><span className="realm-kicker-index">V</span><span className="realm-kicker-bar" aria-hidden="true" />Dành cho tân sinh viên</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">05</span><span className="realm-kicker-bar" aria-hidden="true" />Dành cho tân sinh viên</p>
               <h2 id="student-guide-title">BẮT ĐẦU TỪ<br /><em>MỘT LỜI CHÀO.</em></h2>
               <p>{isQuyNhon
                 ? "Bạn mới tìm hiểu về Faerie Quy Nhơn? Đây sẽ là nơi bạn gặp các thành viên và theo dõi những hoạt động của nhà. Thông tin sẽ được bổ sung khi sẵn sàng."
@@ -1133,7 +1157,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
             <MagicalParticles count={10} />
             <div className="v-manifesto-copy section-shell" data-reveal>
               <OrnamentalDivider />
-              <p className="realm-kicker"><span className="realm-kicker-index">VI</span><span className="realm-kicker-bar" aria-hidden="true" />Ready for the next chapter?</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">06</span><span className="realm-kicker-bar" aria-hidden="true" />Ready for the next chapter?</p>
               <blockquote>FAERIE ĐOÀN KẾT<br /><em>CHẤP HẾT GIAN NAN</em></blockquote>
               <button className="fantasy-button" onClick={() => switchTab("members")}>
                 <span>Khám phá thành viên</span><b aria-hidden="true">→</b>
@@ -1146,7 +1170,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="members-hero section-shell">
             <MagicalParticles count={16} />
             <div className="members-hero-copy">
-              <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />The collection · {isQuyNhon ? "Quy Nhơn" : "FPTU HCMC"} 2026</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">01</span><span className="realm-kicker-bar" aria-hidden="true" />The people behind the magic</p>
               <h1>MEET THE<br /><em>FAERIE FAMILY.</em></h1>
             </div>
             <div className="members-intro" data-reveal>
@@ -1161,8 +1185,16 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           </section>
 
           <section className="directory section-shell" aria-labelledby="directory-heading">
+            <SectionHeading index="02" kicker="Select your roster" id="directory-heading" className="directory-heading"
+              aside={<p>{isQuyNhon && !totalMembers ? "Danh sách Faerie Quy Nhơn 2026 sẽ được cập nhật tại đây." : "Tìm kiếm từng gương mặt, vai trò và câu chuyện của các thành viên Faerie 2026."}</p>}>
+              CHOOSE YOUR<br /><em>CREW.</em>
+            </SectionHeading>
             <div className="collection-bar" data-reveal>
-              <h2 id="directory-heading" className="sr-only">Danh sách thành viên</h2>
+              <div className="year-picker" role="group" aria-label="Chọn năm">
+                <button type="button" className="active" onClick={() => setRole("All")} aria-pressed="true">
+                  Member 2026 <span aria-hidden="true">✦</span>
+                </button>
+              </div>
               <div className="role-filter" role="group" aria-label="Lọc theo vai trò">
                 <button type="button" className={role === "All" ? "active" : ""} aria-pressed={role === "All"} onClick={() => setRole("All")}>
                   Tất cả <span>{currentMembers.length}</span>
@@ -1182,6 +1214,11 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
                 <span role="status" aria-live="polite">{members.length.toString().padStart(2, "0")} / {currentMembers.length.toString().padStart(2, "0")} kết quả</span>
                 {filtersActive && <button type="button" className="roster-reset" onClick={resetRoster}>Xoá bộ lọc <span aria-hidden="true">×</span></button>}
               </div>
+            </div>
+
+            <div className="directory-title" data-reveal>
+              <h2>Our People <em>{year}</em></h2>
+              <span className="ornament-line" aria-hidden="true" />
             </div>
 
             {members.length > 0 ? (
@@ -1213,7 +1250,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="news-hero section-shell">
             {newsItems[0]?.images?.[0] && <img className="news-hero-plate" src={normalizeAssetUrl(newsItems[0].images[0], isQuyNhon)} alt="" aria-hidden="true" decoding="async" />}
             <MagicalParticles count={12} />
-            <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie House · Journal</p>
+            <p className="realm-kicker"><span className="realm-kicker-index">01</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie House · Journal</p>
             <h1>FAERIE<br /><em>NEWS.</em></h1>
             <p>{isQuyNhon ? "Bài viết và hoạt động của Faerie Quy Nhơn 2026 sẽ được đăng tại đây." : "Những hoạt động gần đây của nhà Faerie, từ khoảnh khắc mới nhất trở về ngày đầu tiên."}</p>
             <div className="news-hero-hud">
@@ -1260,7 +1297,7 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="top-hero section-shell">
             <MagicalParticles count={16} />
             <div className="top-hero-copy">
-              <p className="realm-kicker"><span className="realm-kicker-index">I</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie outstanding brosis · 2026</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">01</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie outstanding brosis · 2026</p>
               <h1>WHO GONNA BE<br /><em>THE NEXT TOP 20?</em></h1>
               <div className="top-year-tabs" role="tablist" aria-label="Chọn năm bảng thành viên xuất sắc">
                 <button type="button" role="tab" aria-selected="true" className="active">
@@ -1285,14 +1322,14 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
           <section className="leaderboard top-2026-teaser section-shell">
             <div className="top-2026-teaser-card" data-reveal>
               <span className="top-2026-index">20 // ?</span>
-              <p className="realm-kicker"><span className="realm-kicker-index">II</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie Hall of Fame · 2026</p>
+              <p className="realm-kicker"><span className="realm-kicker-index">02</span><span className="realm-kicker-bar" aria-hidden="true" />Faerie Hall of Fame · 2026</p>
               <h2>WHO GONNA BE<br /><em>THE NEXT TOP 20?</em></h2>
               <p className="top-2026-copy">
                 {isQuyNhon ? "Chưa có cái tên nào được chốt cho Faerie Quy Nhơn 2026. Các vị trí sẽ được cập nhật sau." : "Chưa có cái tên nào được chốt. Hành trình 2026 đang diễn ra — cùng tạo dấu ấn để trở thành một trong hai mươi gương mặt tiếp theo của Faerie."}
               </p>
               <div className="top-2026-slots" aria-label="20 vị trí đang chờ những gương mặt nổi bật">
                 {Array.from({ length: 20 }, (_, index) => (
-                  <span key={index}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" stroke="currentColor" strokeWidth="1.4" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.4" /></svg>{String(index + 1).padStart(2, "0")}</span>
+                  <span key={index}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="11" width="14" height="10" stroke="currentColor" strokeWidth="1.4" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.4" /></svg><b>{String(index + 1).padStart(2, "0")}</b></span>
                 ))}
               </div>
             </div>

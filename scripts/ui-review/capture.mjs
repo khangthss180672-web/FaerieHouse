@@ -19,6 +19,9 @@ const views = [
   { id: "story", path: "/?campus=hcm&story=2026-25-08-kick-off" },
   { id: "qn-home", path: "/quy-nhon/" },
   { id: "qn-members", path: "/quy-nhon/", nav: "Members" },
+  { id: "qn-top20", path: "/quy-nhon/", nav: "Members", then: ".members-top-link" },
+  { id: "qn-news", path: "/quy-nhon/", nav: "News" },
+  { id: "qn-story", path: "/quy-nhon/?story=2026-08-09-qn-ra-mat-tsv" },
   { id: "not-found", path: "/khong-ton-tai" },
 ];
 
@@ -37,10 +40,19 @@ async function open(page, view, width) {
   // cannot leave the page mid-animation when the screenshot is taken.
   await page.evaluate(async () => {
     document.querySelectorAll("img[loading=lazy]").forEach((img) => { img.loading = "eager"; });
+    // Chromium may evict decoded images while painting a tall full-page shot; sync decoding
+    // makes it paint them instead of leaving the frame blank.
+    document.querySelectorAll("img").forEach((img) => { img.decoding = "sync"; });
     for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 30)); }
     await Promise.race([
       Promise.all([...document.images].map((img) => img.complete ? 0 : new Promise((r) => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); }))),
       new Promise((r) => setTimeout(r, 20000)),
+    ]);
+    // A loaded image can still be undecoded (decoding="async"); full-page shots would then
+    // show an empty frame. Decode everything before the screenshot.
+    await Promise.race([
+      Promise.all([...document.images].map((img) => (img.decode ? img.decode().catch(() => {}) : 0))),
+      new Promise((r) => setTimeout(r, 8000)),
     ]);
     window.scrollTo({ top: 0, behavior: "instant" });
   });

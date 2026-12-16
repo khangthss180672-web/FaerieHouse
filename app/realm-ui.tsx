@@ -101,7 +101,7 @@ export function SectionHeading({ index, kicker, children, aside, id, className }
   index: string; kicker: string; children: ReactNode; aside?: ReactNode; id?: string; className?: string;
 }) {
   return (
-    <div className={`realm-heading ${className ?? ""}`} data-reveal>
+    <div className={`realm-heading ${className ?? ""}`} data-reveal data-index={index}>
       <div>
         <p className="realm-kicker"><span className="realm-kicker-index">{index}</span><span className="realm-kicker-bar" aria-hidden="true" />{kicker}</p>
         <h2 id={id}>{children}</h2>
@@ -141,10 +141,9 @@ export function ForestLayers({ base = "", className }: { base?: string; classNam
   );
 }
 
-/* ---------- Roman numerals for chapter numbering ---------- */
-export function roman(value: number) {
-  const table: [number, string][] = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-  let n = value; let out = "";
-  for (const [v, s] of table) while (n >= v) { out += s; n -= v; }
-  return out || "0";
+/* ---------- Chapter numbering ---------- */
+// Two-digit HUD numbers (01, 02…): they read cleanly in the angular display face,
+// where Roman numerals such as III collapse into bare strokes.
+export function chapterNumber(value: number) {
+  return value.toString().padStart(2, "0");
 }
