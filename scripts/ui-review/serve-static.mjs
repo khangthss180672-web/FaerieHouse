@@ -8,6 +8,9 @@ import { extname, join, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const [rootArg = "dist/client", port = "4400"] = process.argv.slice(2);
+// HOST defaults to loopback. Set it (e.g. 0.0.0.0) only inside an isolated container network,
+// such as the one used for the OWASP ZAP baseline scan.
+const host = process.env.HOST ?? "127.0.0.1";
 const root = resolve(rootArg);
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -46,4 +49,4 @@ createServer(async (req, res) => {
   }
   res.writeHead(file ? 200 : 404, headers);
   res.end(body);
-}).listen(Number(port), "127.0.0.1", () => console.log(`serving ${root} on http://127.0.0.1:${port}${rules.length ? " (with vercel.json headers)" : ""}`));
+}).listen(Number(port), host, () => console.log(`serving ${root} on http://${host}:${port}${rules.length ? " (with vercel.json headers)" : ""}`));
