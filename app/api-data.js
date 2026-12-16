@@ -16,6 +16,17 @@ const MAX_RUNS = 200;
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 /** @param {unknown} value @returns {string | undefined} */
 const optionalText = (value) => (typeof value === "string" ? value : undefined);
+/**
+ * Day and month only ("DD/MM"), and only when the API sends a `birthday` field, which it does for
+ * members who agreed to show it. A full birth date (`birthDate`, with the year) is never kept (FH-12).
+ * @param {unknown} value @returns {string | undefined}
+ */
+const birthdayText = (value) => {
+  const match = typeof value === "string" ? /^(\d{2})[/-](\d{2})$/.exec(value.trim()) : null;
+  if (!match) return undefined;
+  const day = Number(match[1]), month = Number(match[2]);
+  return day >= 1 && day <= 31 && month >= 1 && month <= 12 ? `${match[1]}/${match[2]}` : undefined;
+};
 /** @param {unknown} value @returns {string[]} */
 const textList = (value, max = MAX_IMAGES) => (Array.isArray(value) ? value.filter((item) => typeof item === "string" && item.trim()).slice(0, max) : []);
 
@@ -23,7 +34,7 @@ const textList = (value, max = MAX_IMAGES) => (Array.isArray(value) ? value.filt
  * @typedef {{ title: string; url: string }} Certificate
  * @typedef {{
  *   name: string; fullName?: string; title: string; group: "Mentor" | "Supporter" | "Leadership" | "Member";
- *   photo?: string; facebookUrl?: string; introduction?: string; birthDate?: string; interests?: string;
+ *   photo?: string; facebookUrl?: string; introduction?: string; birthday?: string; interests?: string;
  *   message?: string; cohort?: string; certificates?: Certificate[];
  * }} ApiMember
  * @typedef {{ text: string; bold?: boolean; italic?: boolean; underline?: boolean; size?: number }} TextRun
@@ -53,7 +64,7 @@ export function parseMembers(payload) {
     members.push({
       name: item.name, title: item.title, group: /** @type {ApiMember["group"]} */ (item.group),
       fullName: optionalText(item.fullName), photo: optionalText(item.photo), facebookUrl: optionalText(item.facebookUrl),
-      introduction: optionalText(item.introduction), birthDate: optionalText(item.birthDate), interests: optionalText(item.interests),
+      introduction: optionalText(item.introduction), birthday: birthdayText(item.birthday), interests: optionalText(item.interests),
       message: optionalText(item.message), cohort: typeof item.cohort === "number" ? String(item.cohort) : optionalText(item.cohort),
       certificates,
     });

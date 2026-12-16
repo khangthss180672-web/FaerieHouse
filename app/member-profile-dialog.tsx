@@ -9,18 +9,13 @@ export type MemberDetails = {
   title: string;
   facebookUrl?: string;
   introduction?: string;
-  birthDate?: string;
+  birthday?: string;
   interests?: string;
   message?: string;
   cohort?: string;
   certificates?: { title: string; url: string }[];
 };
 
-function displayBirthDate(value?: string) {
-  const date = value?.trim() || "";
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : date || "Chưa công khai";
-}
 
 export default function MemberProfileDialog({
   member,
@@ -149,8 +144,8 @@ export default function MemberProfileDialog({
 
           <div className="member-profile-details">
             <section className="member-profile-section" aria-labelledby="member-profile-birth-heading">
-              <h3 id="member-profile-birth-heading">Ngày sinh</h3>
-              <p className={!member.birthDate?.trim() ? "member-profile-pending" : undefined}>{displayBirthDate(member.birthDate)}</p>
+              <h3 id="member-profile-birth-heading">Sinh nhật</h3>
+              <p className={!member.birthday ? "member-profile-pending" : undefined}>{member.birthday || "Chưa công khai"}</p>
             </section>
             <section className="member-profile-section" aria-labelledby="member-profile-interests-heading">
               <h3 id="member-profile-interests-heading">Sở thích</h3>

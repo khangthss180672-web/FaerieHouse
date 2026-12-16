@@ -58,10 +58,10 @@ async function newPage(browser, apiMode) {
       await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
     });
   }
-  // Keep the campus auto-redirect (ipwho.is) out of the run, deterministically.
-  await context.route(/^https:\/\/ipwho\.is\//, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"success":true,"country_code":"VN","city":"Ho Chi Minh City"}' }));
-  const page = await context.newPage();
+  // FH-11: the site must make no IP/location lookups. Any such request is recorded as a problem.
   const errors = [];
+  await context.route(/^https:\/\/(ipwho\.is|ipapi\.co|ipinfo\.io|ip-api\.com)\//, (route) => { errors.push(`ip lookup: ${route.request().url()}`); return route.abort(); });
+  const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message.slice(0, 160)}`));
   page.on("console", (message) => { if (message.type() === "error" && !/Failed to load resource|CORS|net::ERR/.test(message.text())) errors.push(`console: ${message.text().slice(0, 160)}`); });
   page.on("dialog", (dialog) => { errors.push(`dialog opened: ${dialog.message()}`); dialog.dismiss(); });

@@ -30,7 +30,7 @@ test("shows the full name, role, introduction and supplied Facebook profile", ()
     fullName: "Họ Và Tên Đầy Đủ",
     title: "Leader Ban Event",
     introduction: "Giới thiệu do thành viên cung cấp.",
-    birthDate: "12/04/2006",
+    birthday: "12/04",
     interests: "Nhiếp ảnh",
     message: "Cùng nhau tiến bộ.",
     facebookUrl: "https://www.facebook.com/profile.php?id=123",
@@ -38,7 +38,7 @@ test("shows the full name, role, introduction and supplied Facebook profile", ()
   assert.match(html, /<h2 id="member-profile-name">Họ Và Tên Đầy Đủ<\/h2>/);
   assert.match(html, /Leader Ban Event/);
   assert.match(html, /Giới thiệu do thành viên cung cấp\./);
-  assert.match(html, /12\/04\/2006/);
+  assert.match(html, /Sinh nhật<\/h3><p>12\/04<\/p>/);
   assert.match(html, /Nhiếp ảnh/);
   assert.match(html, /Cùng nhau tiến bộ\./);
   assert.match(html, /href="https:\/\/www\.facebook\.com\/profile\.php\?id=123"/);
@@ -57,7 +57,6 @@ test("shows honest pending labels without a fake link for missing details", () =
 test("shows cohort, quote and approved certificates without unsafe links", () => {
   const html = render({
     cohort: "2026",
-    birthDate: "2006-04-12",
     message: "Cùng nhau tiến bộ.",
     certificates: [
       { title: "Hoạt động cộng đồng", url: "https://example.org/certificate" },
@@ -65,7 +64,6 @@ test("shows cohort, quote and approved certificates without unsafe links", () =>
     ],
   });
   assert.match(html, /THẾ HỆ FAERIE 2026/);
-  assert.match(html, /12\/04\/2006/);
   assert.match(html, /<blockquote[^>]*>“Cùng nhau tiến bộ\.”<\/blockquote>/);
   assert.match(html, /href="https:\/\/example\.org\/certificate"/);
   assert.doesNotMatch(html, /Không hợp lệ|javascript:/);

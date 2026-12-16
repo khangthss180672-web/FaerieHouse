@@ -7,7 +7,7 @@ for (let run = 0; run < 3; run += 1) {
   const context = await browser.newContext({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true, hasTouch: true, bypassCSP: true });
   const page = await context.newPage();
   if (mode.includes("nofonts")) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-  if (mode.includes("noapi")) await page.route(/onrender\.com|ipwho\.is/, (r) => r.abort());
+  if (mode.includes("noapi")) await page.route(/onrender\.com/, (r) => r.abort());
   await page.addInitScript(() => {
     window.__lcp = []; window.__paint = [];
     new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lcp.push([Math.round(e.startTime), e.element?.tagName + "." + (e.element?.className || "").toString().slice(0, 40), e.size]))).observe({ type: "largest-contentful-paint", buffered: true });
