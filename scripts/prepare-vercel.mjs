@@ -23,7 +23,7 @@ const EXTRA_IMAGE_ORIGINS = ["https://faeriehouse.onrender.com"];
 // Build by-products the Vite/Cloudflare plugins write into the client folder. Vercel would serve them:
 // _headers (Cloudflare header rules), .assetsignore (Cloudflare upload list), .vite/manifest.json (maps
 // source file paths to bundles).
-const REMOVE = ["_headers", ".assetsignore", ".vite"];
+const REMOVE = ["_headers", ".assetsignore", ".vite", ".gitignore"]; // .gitignore: written by `vercel link`
 const FORBIDDEN = [
   { test: (path) => /(^|\/)\.env(\.|$)/.test(path), why: "environment file" },
   { test: (path) => /(^|\/)\.git(\/|$)/.test(path), why: "git metadata" },
@@ -31,7 +31,7 @@ const FORBIDDEN = [
   { test: (path) => /\.(tsx?|mts|cts|py|log|sql|sqlite|db|bak|zip|tar|gz|7z|pem|key)$/.test(path), why: "source, log, archive or key file" },
   { test: (path) => /^(server|ssr)\//.test(path) || /vinext-server\.json$|wrangler\.json$/.test(path), why: "server build output" },
   { test: (path) => /(^|\/)(outputs|ui-review|docs|scripts|tests)\//.test(path), why: "internal review or documentation file" },
-  { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$)/.test(path), why: "build by-product (manifest or host config)" },
+  { test: (path) => /^(\.vite\/|\.assetsignore$|_headers$|\.gitignore$)/.test(path), why: "build by-product (manifest or host config)" },
 ];
 const FORBIDDEN_CONTENT = [/prerenderSecret/, /VERCEL_OIDC_TOKEN/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 // Local-only folders the Vercel CLI never uploads (.vercel holds the project link).
