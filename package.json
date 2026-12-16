@@ -9,31 +9,35 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs tests/member-profile-dialog.test.mjs tests/event-promo-dialog.test.mjs tests/campus-routing.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
+    "test": "npm run build && npm run test:unit",
+    "test:unit": "node --test tests/",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "vercel:prepare": "node scripts/prepare-vercel.mjs",
+    "vercel:check": "node scripts/prepare-vercel.mjs --check"
   },
   "dependencies": {
-    "next": "16.2.10",
-    "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "next": "16.5.2",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.44.0",
+    "@cloudflare/vite-plugin": "1.72.2",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.3",
-    "@vitejs/plugin-rsc": "0.5.27",
+    "@vitejs/plugin-rsc": "0.5.41",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "16.5.2",
     "playwright": "1.55",
-    "react-server-dom-webpack": "19.2.7",
+    "react-server-dom-webpack": "19.2.9",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vinext": "0.0.50",
-    "vite": "8.1.4",
-    "wrangler": "4.110.0"
+    "vite": "8.4.4",
+    "wrangler": "4.174.0"
   },
   "type": "module"
 }
