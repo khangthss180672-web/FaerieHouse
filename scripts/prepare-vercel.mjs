@@ -97,8 +97,8 @@ const csp = [
   // origin and on the Render copy of this site (faeriehouse.onrender.com).
   `img-src 'self' data: ${[...new Set([apiOrigin, ...EXTRA_IMAGE_ORIGINS])].join(" ")}`,
   "font-src 'self'",
-  // The news/members API, and ipwho.is for the one-time campus suggestion (app/faerie-home.tsx).
-  `connect-src 'self' ${apiOrigin} https://ipwho.is`,
+  // The news/members API (app/faerie-home.tsx). Nothing else: no third-party lookups.
+  `connect-src 'self' ${apiOrigin}`,
   "media-src 'none'",
   "object-src 'none'",
   "frame-src 'none'",

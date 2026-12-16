@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import EventPromoDialog, { type PromoSettings } from "./event-promo-dialog";
 import MemberProfileDialog, { type MemberDetails } from "./member-profile-dialog";
-import { campusFromIpLocation, IP_CAMPUS_KEY, MANUAL_CAMPUS_KEY } from "./campus-routing";
+import { MANUAL_CAMPUS_KEY } from "./campus-routing";
 import { parseMembers, parseNews, parsePopup } from "./api-data";
 import { assetUrl } from "./safe-url";
 import { chapterNumber, ForestLayers, MagicalParticles, OrnamentalDivider, RuneCircle, RuneIcon, SectionHeading } from "./realm-ui";
@@ -642,43 +642,13 @@ export default function Home({ campus = "hcm" }: { campus?: "hcm" | "quy-nhon" }
       return;
     }
 
-    const quyNhonUrl = new URL("./quy-nhon/", currentUrl);
+    // Only the visitor's own campus choice (made with the campus selector this session) redirects.
+    // No IP or location lookup: visitors pick their campus themselves (FH-11).
     let manualChoice: string | null = null;
-    let cachedCampus: string | null = null;
     try {
       manualChoice = window.sessionStorage.getItem(MANUAL_CAMPUS_KEY);
-      cachedCampus = window.sessionStorage.getItem(IP_CAMPUS_KEY);
-    } catch { /* IP routing still works without browser storage. */ }
-
-    if (manualChoice === "hcm") return;
-    if (manualChoice === "quy-nhon" || cachedCampus === "quy-nhon") {
-      window.location.replace(quyNhonUrl.href);
-      return;
-    }
-    if (cachedCampus === "hcm") return;
-
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 2500);
-    void fetch("https://ipwho.is/?fields=success,city,country_code", {
-      signal: controller.signal,
-      cache: "no-store",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-    }).then((response) => response.ok ? response.json() : null)
-      .then((location: unknown) => {
-        if (controller.signal.aborted) return;
-        const detectedCampus = campusFromIpLocation(location);
-        if (!detectedCampus) return;
-        try { window.sessionStorage.setItem(IP_CAMPUS_KEY, detectedCampus); } catch { /* Storage may be disabled. */ }
-        if (detectedCampus === "quy-nhon") window.location.replace(quyNhonUrl.href);
-      })
-      .catch(() => { /* Keep TP.HCM as the fallback if lookup fails. */ })
-      .finally(() => window.clearTimeout(timeout));
-
-    return () => {
-      controller.abort();
-      window.clearTimeout(timeout);
-    };
+    } catch { /* Without storage the visitor simply stays on TP.HCM. */ }
+    if (manualChoice === "quy-nhon") window.location.replace(new URL("./quy-nhon/", currentUrl).href);
   }, [isQuyNhon]);
 
   useEffect(() => {

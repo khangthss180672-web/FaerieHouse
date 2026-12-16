@@ -34,7 +34,7 @@ test("parseMembers keeps valid rosters, coerces optional fields and rejects malf
     { name: "A", title: "Member", group: "Member", photo: { evil: true }, facebookUrl: 5, cohort: 2026, certificates: [{ title: "C", url: "https://x.org" }, "junk"], extra: "<b>" },
   ] });
   assert.deepEqual(members, [{ name: "A", title: "Member", group: "Member", fullName: undefined, photo: undefined, facebookUrl: undefined,
-    introduction: undefined, birthDate: undefined, interests: undefined, message: undefined, cohort: "2026", certificates: [{ title: "C", url: "https://x.org" }] }]);
+    introduction: undefined, birthday: undefined, interests: undefined, message: undefined, cohort: "2026", certificates: [{ title: "C", url: "https://x.org" }] }]);
   assert.equal(parseMembers({ members: [{ name: "A", title: "Member", group: "Admin" }] }), null);
   assert.equal(parseMembers({ members: [{ name: { toString: "x" }, title: "Member", group: "Member" }] }), null);
   assert.equal(parseMembers({ members: "nope" }), null);
