@@ -6,7 +6,7 @@ const views = [["home", "/?campus=hcm"], ["members", "/?campus=hcm", "Members"],
 const browser = await chromium.launch();
 const out = {};
 for (const [id, path, nav] of views) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, bypassCSP: true });
   await page.goto(base + path, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
   await page.addStyleTag({ content: ".event-promo-dialog{display:none!important}" });
   if (nav) { await page.locator(".menu-toggle").click(); await page.waitForTimeout(500); await page.locator("#site-main-nav button", { hasText: nav }).first().click(); await page.waitForTimeout(900); }

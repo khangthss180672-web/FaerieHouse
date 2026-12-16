@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 const results = [];
 
 for (const [name, viewport] of [["desktop", { width: 1440, height: 900 }], ["mobile", { width: 390, height: 844 }]]) {
-  const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport, reducedMotion: "reduce", bypassCSP: true });
   const page = await context.newPage();
   await page.goto(`${base}/?campus=hcm`, { waitUntil: "load", timeout: 60000 });
   await page.addStyleTag({ content: ".event-promo-dialog{display:none!important}" });

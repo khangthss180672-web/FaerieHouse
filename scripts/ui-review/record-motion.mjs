@@ -140,7 +140,7 @@ for (const [name, clip] of Object.entries(clips)) {
   await rm(tmp, { recursive: true, force: true });
   const context = await browser.newContext({
     viewport: clip.viewport, deviceScaleFactor: 1, isMobile: !!clip.mobile, hasTouch: !!clip.mobile,
-    reducedMotion: clip.reducedMotion ?? "no-preference", recordVideo: { dir: tmp, size: clip.viewport },
+    reducedMotion: clip.reducedMotion ?? "no-preference", recordVideo: { dir: tmp, size: clip.viewport }, bypassCSP: true,
   });
   // Same safety net as the screenshots: the backend-driven promo dialog never opens on these builds.
   await context.addInitScript(() => {

@@ -52,7 +52,7 @@ for (const key of pick.split(",")) {
   await mkdir(dir, { recursive: true });
   for (const [device, viewport] of Object.entries(devices)) {
     const mobile = device === "mobile";
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport, bypassCSP: true });
     const shot = (name) => page.screenshot({ path: join(dir, `${name}--${device}.png`) });
     await go(page, "/?campus=hcm", option);
     await shot("hero");
