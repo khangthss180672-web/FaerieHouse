@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # React and its server-components runtime must move together.
+      react:
+        patterns: ["react", "react-dom", "react-server-dom-webpack", "@types/react", "@types/react-dom"]
+      build-tooling:
+        patterns: ["vite", "vinext", "wrangler", "@cloudflare/*", "@vitejs/*"]
+    ignore:
+      # vinext 0.x -> 1.x is a framework migration; do it deliberately, not via a bot PR.
+      - dependency-name: vinext
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
