@@ -58,7 +58,12 @@ test("renders the Faerie website and its current navigation", async () => {
 });
 
 test("renders the full Quy Nhơn shell with its own members, stories and news", async () => {
-  const response = await render("/quy-nhon");
+  let response = await render("/quy-nhon");
+  // The production static export has trailingSlash=true; verify its canonical redirect too.
+  if (response.status === 308) {
+    assert.equal(response.headers.get("location"), "/quy-nhon/");
+    response = await render("/quy-nhon/");
+  }
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /class="app-shell tab-introduce campus-quy-nhon"/);
