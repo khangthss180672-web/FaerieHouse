@@ -44,7 +44,7 @@ async function texts(page, url, view) {
 }
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
 await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
   const s = document.createElement("style"); s.textContent = ".event-promo-dialog{display:none!important}"; document.head.appendChild(s);
 }));

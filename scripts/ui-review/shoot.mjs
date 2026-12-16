@@ -6,7 +6,7 @@ const [out, width = "1440", path = "/?campus=hcm", nav = "", selector = "", full
 const base = process.env.BASE_URL ?? "http://localhost:5173";
 const w = Number(width);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : w < 900 ? 1024 : 900 } });
+const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : w < 900 ? 1024 : 900 }, bypassCSP: true });
 await page.goto(base + path, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
 await page.addStyleTag({ content: ".event-promo-dialog{display:none!important}" });
 if (nav) {

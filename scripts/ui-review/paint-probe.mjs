@@ -4,7 +4,7 @@ const [base, label = "", mode = ""] = process.argv.slice(2);
 const browser = await chromium.launch();
 const results = [];
 for (let run = 0; run < 3; run += 1) {
-  const context = await browser.newContext({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true, hasTouch: true, bypassCSP: true });
   const page = await context.newPage();
   if (mode.includes("nofonts")) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   if (mode.includes("noapi")) await page.route(/onrender\.com|ipwho\.is/, (r) => r.abort());
