@@ -86,7 +86,12 @@ for (const [vpName, vp] of Object.entries(viewports)) {
     const errors = [];
     page.removeAllListeners("console");
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
-    await open(page, view, vp.width);
+    // A view whose control is absent with the data being served (e.g. no top-20 link for an API
+    // roster) is reported as skipped instead of aborting the whole capture.
+    try { await open(page, view, vp.width); } catch (error) {
+      report.push({ view: view.id, viewport: vpName, width: vp.width, skipped: error.message.split("\n")[0] });
+      continue;
+    }
     await page.screenshot({ path: join(outDir, `${view.id}--${vpName}.png`), fullPage: false });
     await page.screenshot({ path: join(outDir, `${view.id}--${vpName}--full.png`), fullPage: true });
     report.push({ view: view.id, viewport: vpName, width: vp.width, ...(await audit(page)), consoleErrors: errors });
